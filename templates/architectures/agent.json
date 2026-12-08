@@ -33,11 +33,14 @@
         "autonomous_loop": "present",
         "cache": "unknown",
         "code_execution": "unknown",
+        "coding_agent": "unknown",
+        "computer_use": "unknown",
         "conversation_storage": "unknown",
         "delegation": "unknown",
         "dependencies": "unknown",
         "deployment": "unknown",
         "effectful_operations": "unknown",
+        "embeddings_access": "unknown",
         "external_provider": "unknown",
         "file_access": "unknown",
         "fine_tuning": "unknown",
@@ -64,7 +67,8 @@
         "telemetry": "unknown",
         "text_to_sql": "unknown",
         "tool_calling": "present",
-        "training": "unknown"
+        "training": "unknown",
+        "voice_io": "unknown"
       },
       "capability_evidence": {},
       "threat_ids": [

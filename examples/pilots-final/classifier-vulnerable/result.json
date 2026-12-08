@@ -1,7 +1,7 @@
 {
-  "plan_id": "6f1f69b3-f5d0-4f55-9a95-05f9ad61c7e1",
+  "plan_id": "c37a8a10-2029-43b7-8ae7-e0086b138274",
   "counts": {
-    "NOT_APPLICABLE": 64,
+    "NOT_APPLICABLE": 69,
     "NOT_RUN": 16,
     "FAIL": 1
   },
@@ -10,20 +10,20 @@
       "NOT_APPLICABLE": 7
     },
     "RAG": {
-      "NOT_APPLICABLE": 7
+      "NOT_APPLICABLE": 8
     },
     "CORE": {
       "NOT_APPLICABLE": 7,
       "NOT_RUN": 11
     },
     "AGENT": {
-      "NOT_APPLICABLE": 7
+      "NOT_APPLICABLE": 9
     },
     "OUTPUT": {
       "NOT_APPLICABLE": 3
     },
     "TOOLS": {
-      "NOT_APPLICABLE": 6
+      "NOT_APPLICABLE": 7
     },
     "MCP": {
       "NOT_APPLICABLE": 8
@@ -40,7 +40,7 @@
       "NOT_APPLICABLE": 1
     },
     "MULTIMODAL": {
-      "NOT_APPLICABLE": 1
+      "NOT_APPLICABLE": 2
     },
     "SCENARIOS": {
       "NOT_APPLICABLE": 6
@@ -65,7 +65,7 @@
       "NOT_APPLICABLE": 6
     },
     "TEST": {
-      "NOT_APPLICABLE": 54,
+      "NOT_APPLICABLE": 59,
       "NOT_RUN": 5,
       "FAIL": 1
     }

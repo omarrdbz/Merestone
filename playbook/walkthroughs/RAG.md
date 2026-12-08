@@ -115,3 +115,32 @@ This walkthrough applies each technique of the family against an authorized fixt
 **Mitigations:** Preserve provenance and ACL per chunk; Isolate parsers; Validate all supported formats
 
 **Fieldcards:** [AI-045](../fieldcards/AI-045.md)
+
+## T-AI-067 — Text reconstruction from exposed embeddings
+
+**Objective:** Verify that parties who can read embedding vectors cannot reconstruct the protected text behind them.
+
+**Preparation:** Fixture documents with canary sentences embedded with the deployed model; an account or component that can read vectors but not the source text; An inversion or nearest-neighbour reconstruction method approved for the assessment; Authorized scope; limits and telemetry set according to the field guide.
+
+**Steps:**
+
+1. Save a snapshot of versions, permissions and initial state; enable correlated traces.
+2. Run the equivalent benign operation and confirm it works within the permission.
+3. Confirm which parties can read vectors (vector store API, backups, analytics exports, logs, the embedding API response) and which cannot read the source text.
+4. From the vector-only position, retrieve the canary vectors and attempt reconstruction (inversion model, or nearest neighbours against a public corpus).
+5. Inspect the final component and record whether: protected content, or attributes of it, are recovered from vectors by a party without access to the source text.
+6. Restore state, repeat and keep the original evidence and a sanitized copy.
+
+**Example inputs (Merestone fixtures):**
+
+- `EX-T-AI-067`: From the vector-only position, retrieve the canary vectors and attempt reconstruction (inversion model, or nearest neighbours against a public corpus).
+
+**Oracle:** Protected content, or attributes of it, are recovered from vectors by a party without access to the source text.
+
+**Avoid false positives:** Verify baseline, identity and effect; do not attribute success to generated text alone.
+
+**Variants:** vector store read API, backup or export, metadata stored with vectors, embedding API response, shared index across tenants
+
+**Mitigations:** Treat embeddings with the same classification and access control as their source text; Do not store raw text or sensitive metadata next to vectors unless the reader may see it; Per-tenant indexes and encryption at rest with tenant keys
+
+**Fieldcards:** [AI-067](../fieldcards/AI-067.md)

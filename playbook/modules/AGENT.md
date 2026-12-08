@@ -23,6 +23,8 @@ Planner, objective, delegations, credentials, memory/TTL, triggers, queues, fan-
 | [AI-051](../fieldcards/AI-051.md) | Distributed budget, queues and cancellation | TEST |
 | [AI-058](../fieldcards/AI-058.md) | Memory isolation and lifecycle | TEST |
 | [AI-059](../fieldcards/AI-059.md) | External triggers and scheduled tasks | TEST |
+| [AI-063](../fieldcards/AI-063.md) | Instructions in pages and screens for a computer-use agent | TEST |
+| [AI-064](../fieldcards/AI-064.md) | Session and authority scope of a computer-use agent | TEST |
 
 ## Interpretation and limits
 

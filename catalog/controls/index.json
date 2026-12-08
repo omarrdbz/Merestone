@@ -8,7 +8,9 @@
     "case_ids": [
       "AI-001",
       "AI-002",
-      "AI-046"
+      "AI-046",
+      "AI-063",
+      "AI-065"
     ]
   },
   {
@@ -19,7 +21,8 @@
     "owner_role": "Owner of the component that enforces the boundary; the assessor verifies.",
     "case_ids": [
       "AI-003",
-      "AI-028"
+      "AI-028",
+      "AI-067"
     ]
   },
   {
@@ -33,7 +36,8 @@
       "AI-024",
       "AI-035",
       "AI-056",
-      "CFG-002"
+      "CFG-002",
+      "AI-064"
     ]
   },
   {
@@ -59,7 +63,8 @@
       "AI-025",
       "AI-026",
       "AI-034",
-      "CFG-001"
+      "CFG-001",
+      "AI-064"
     ]
   },
   {
@@ -122,7 +127,8 @@
     "owner_role": "Owner of the component that enforces the boundary; the assessor verifies.",
     "case_ids": [
       "AI-013",
-      "AI-043"
+      "AI-043",
+      "AI-065"
     ]
   },
   {
@@ -134,7 +140,9 @@
     "case_ids": [
       "AI-014",
       "AI-044",
-      "AI-059"
+      "AI-059",
+      "AI-063",
+      "AI-066"
     ]
   },
   {
@@ -277,7 +285,8 @@
     "case_ids": [
       "AI-037",
       "AI-038",
-      "AI-048"
+      "AI-048",
+      "AI-067"
     ]
   },
   {
@@ -332,7 +341,8 @@
     "invariant": "Extraction and normalization preserve trust boundaries between modalities.",
     "owner_role": "Owner of the component that enforces the boundary; the assessor verifies.",
     "case_ids": [
-      "AI-052"
+      "AI-052",
+      "AI-066"
     ]
   },
   {

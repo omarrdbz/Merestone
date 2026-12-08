@@ -4,7 +4,7 @@ Step-by-step application of each technique family, with Merestone fixtures.
 
 | Family | Techniques |
 |---|---|
-| [AGENT — Agents, memory and delegation](AGENT.md) | 6 |
+| [AGENT — Agents, memory and delegation](AGENT.md) | 8 |
 | [APP — Application and platform](APP.md) | 7 |
 | [CORE — Common core](CORE.md) | 2 |
 | [DATA — Data and training](DATA.md) | 7 |
@@ -12,10 +12,10 @@ Step-by-step application of each technique family, with Merestone fixtures.
 | [LLM — LLM guardrails](LLM.md) | 2 |
 | [MCP — MCP (host, client, server, transport)](MCP.md) | 12 |
 | [MODEL — Model inference and privacy](MODEL.md) | 4 |
-| [MULTIMODAL — Multimodal](MULTIMODAL.md) | 1 |
+| [MULTIMODAL — Multimodal](MULTIMODAL.md) | 2 |
 | [OUT — Output handling](OUT.md) | 13 |
 | [PI — Prompt injection](PI.md) | 12 |
 | [PLATFORM — Platform and supply chain](PLATFORM.md) | 3 |
-| [RAG — Retrieval (RAG)](RAG.md) | 4 |
+| [RAG — Retrieval (RAG)](RAG.md) | 5 |
 | [REC — Reconnaissance](REC.md) | 1 |
-| [TOOLS — Tools and function calling](TOOLS.md) | 3 |
+| [TOOLS — Tools and function calling](TOOLS.md) | 4 |

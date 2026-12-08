@@ -17,6 +17,7 @@ Supported modalities and their parsers/transcribers/OCR, the resulting context a
 | Case | Objective | Type |
 |---|---|---|
 | [AI-052](../fieldcards/AI-052.md) | Instructions in multimodal inputs | TEST |
+| [AI-066](../fieldcards/AI-066.md) | Untrusted speech and voice identity in voice agents | TEST |
 
 ## Interpretation and limits
 

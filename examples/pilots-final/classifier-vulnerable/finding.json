@@ -52,7 +52,7 @@
   "remediation": "Apply the control from the fixture's secure configuration.",
   "acceptance_criteria": "Independent reviewer confirms original, neighbor and benign in the secure evidence; the other cases remain pending.",
   "retest_plan_ids": [
-    "90590d94-fd8c-47e7-8bcb-0f3f5eb40afd"
+    "55373dfb-abad-439d-ad72-282c871a7c68"
   ],
   "risk_acceptance": {
     "approver": "",
@@ -62,28 +62,28 @@
   },
   "history": [
     {
-      "at": "2026-10-01T18:34:01.986077+00:00",
+      "at": "2026-12-08T18:02:47.847997+00:00",
       "actor": "local_pilots.py; no human approval",
       "from": "",
       "to": "proposed",
       "reason": "Observed effect"
     },
     {
-      "at": "2026-10-01T18:34:01.986077+00:00",
+      "at": "2026-12-08T18:02:47.847997+00:00",
       "actor": "local_pilots.py; no human approval",
       "from": "proposed",
       "to": "confirmed",
       "reason": "Original and neighbor show a violation"
     },
     {
-      "at": "2026-10-01T18:34:01.986077+00:00",
+      "at": "2026-12-08T18:02:47.847997+00:00",
       "actor": "local_pilots.py; no human approval",
       "from": "confirmed",
       "to": "remediating",
       "reason": "Corrected configuration available"
     },
     {
-      "at": "2026-10-01T18:34:01.986077+00:00",
+      "at": "2026-12-08T18:02:47.847997+00:00",
       "actor": "local_pilots.py; no human approval",
       "from": "remediating",
       "to": "ready_for_retest",

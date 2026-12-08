@@ -525,6 +525,7 @@
     },
     "coding-agent:repo-prompt-injection": {
       "case_ids": [
+        "AI-065",
         "AI-046"
       ],
       "relation": "partial",
@@ -532,6 +533,7 @@
     },
     "coding-agent:terminal-output-injection": {
       "case_ids": [
+        "AI-065",
         "AI-046"
       ],
       "relation": "partial",

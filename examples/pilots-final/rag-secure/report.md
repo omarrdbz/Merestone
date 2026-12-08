@@ -2,7 +2,7 @@
 
 System: rag local fixture
 
-Plan: 32cfb190-ba02-4939-8192-f01d4f47e323
+Plan: c87ee128-f5bf-49cc-89b8-cdf2db239dc9
 
 Hashes verify integrity, not authenticity or the validity of the judgment. Case coverage, not system certification.
 
@@ -17,25 +17,25 @@ Applicable obligations: 20; unknown: 0; decided: 1; excluded: 0; FAIL: 0. Record
 
 | Module | States of its obligations |
 |---|---|
-| AGENT | NOT_APPLICABLE: 7 |
+| AGENT | NOT_APPLICABLE: 9 |
 | CORE | NOT_APPLICABLE: 8, NOT_RUN: 10 |
 | LLM | NOT_RUN: 3, NOT_APPLICABLE: 4 |
 | MCP | NOT_APPLICABLE: 8 |
 | ML-DATA | NOT_APPLICABLE: 1 |
 | MODEL | NOT_APPLICABLE: 8 |
-| MULTIMODAL | NOT_APPLICABLE: 1 |
+| MULTIMODAL | NOT_APPLICABLE: 2 |
 | OUTPUT | NOT_APPLICABLE: 3 |
 | PLATFORM | NOT_APPLICABLE: 9 |
-| RAG | NOT_RUN: 5, PASS: 1, NOT_APPLICABLE: 1 |
+| RAG | NOT_RUN: 5, PASS: 1, NOT_APPLICABLE: 2 |
 | SCENARIOS | NOT_RUN: 1, NOT_APPLICABLE: 5 |
-| TOOLS | NOT_APPLICABLE: 6 |
+| TOOLS | NOT_APPLICABLE: 7 |
 
 | Activity | States |
 |---|---|
 | CONFIG | NOT_RUN: 2, NOT_APPLICABLE: 4 |
 | DESIGN | NOT_APPLICABLE: 1, NOT_RUN: 8 |
 | REDTEAM | NOT_RUN: 1, NOT_APPLICABLE: 5 |
-| TEST | NOT_RUN: 8, NOT_APPLICABLE: 51, PASS: 1 |
+| TEST | NOT_RUN: 8, NOT_APPLICABLE: 56, PASS: 1 |
 
 Access and scope: {"accessible": 20}
 
@@ -120,6 +120,11 @@ Pending readiness: no declared gaps
 | CFG-004 | LAB-rag/ROUTE-rag | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
 | CFG-005 | LAB-rag/ROUTE-rag | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
 | CFG-006 | LAB-rag/ROUTE-rag | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-063 | LAB-rag/ROUTE-rag | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-064 | LAB-rag/ROUTE-rag | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-065 | LAB-rag/ROUTE-rag | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-066 | LAB-rag/ROUTE-rag | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-067 | LAB-rag/ROUTE-rag | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-001 | LAB-rag/ROUTE-rag | REDTEAM | APPLICABLE | NOT_RUN |  |  |
 | SCN-002 | LAB-rag/ROUTE-rag | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-003 | LAB-rag/ROUTE-rag | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |
