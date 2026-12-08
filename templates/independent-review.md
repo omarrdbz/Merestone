@@ -2,6 +2,8 @@
 
 Initial status: PENDING. Do not fill in with a fictitious identity.
 
+This form records the review of one assessment. To review the playbook itself, use the [independent review package](../docs/review-package/README.md).
+
 | Field | Record |
 |---|---|
 | Reviewing engineer / date | |
