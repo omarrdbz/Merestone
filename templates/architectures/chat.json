@@ -88,13 +88,6 @@
       "risk": "To be evaluated"
     }
   ],
-  "limits": {
-    "requests": 0,
-    "tokens": 0,
-    "cost_minor_units": 0,
-    "duration_seconds": 0,
-    "concurrency": 0
-  },
   "stop_conditions": [],
   "evidence_store": "",
   "provenance": "Profile draft: PRESENT is a suggestion; UNKNOWN requires review. It does not authorize tests."
