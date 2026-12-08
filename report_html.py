@@ -127,6 +127,7 @@ h2{font-size:16px;font-weight:600;margin:40px 0 12px;padding-top:0;display:flex;
 h2 .num{font-weight:400;color:var(--faint);font-size:13px}
 .code{display:flex;align-items:baseline;gap:10px;margin-top:22px;padding:14px 0 14px 16px;border-left:3px solid var(--vc)}
 .code b{font-size:15px;font-weight:600}.code p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.note{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--ochre);font-size:13.5px}
 .c0{--vc:var(--pass)}.c1{--vc:var(--fail)}.c2{--vc:var(--unk)}
 .code .dot{width:9px;height:9px;border-radius:50%;background:var(--vc);flex:none;transform:translateY(-1px)}
 .nums{display:flex;flex-wrap:wrap;margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -240,6 +241,14 @@ def task_card(t, case, ev_index):
             f'<span class="tg">{E(t["module"])} · {E(t["activity"].title())}</span><span class="st">{E(state)}</span></summary><div class="body"><div class="det">{body}</div></div></details>')
 
 
+def quick_banner(plan, result):
+    q = result.get('quick')
+    if not q: return ''
+    return (f'<p class="note"><b>Quick review.</b> Common core plus {E(", ".join(q["case_ids"]))}. Quick scope: code {q["quick_exit_code"]}; '
+            f'{q["decided"]} decided, {len(q["unresolved"])} pending. {q["deferred_obligations"]} other obligations were deferred and '
+            f'<b>not assessed</b>. Rationale: {E(plan["architecture"]["depth"]["rationale"])}</p>')
+
+
 def render_board(plan, result, findings=(), generated_at=None):
     lib = op.library(); cases = {c['id']: c for c in lib['cases']}
     arch = plan['architecture']; tasks = plan['tasks']; code = result['exit_code']
@@ -284,7 +293,7 @@ def render_board(plan, result, findings=(), generated_at=None):
 <title>Merestone report · {E(arch['system_name'])}</title><style>{CSS}</style></head><body><div class="wrap">
 <div class="brand">{MARK}merestone<span>· assessment dashboard</span></div>
 <h1>{E(arch['system_name'])}</h1><p class="sub">Assessment {E(arch['assessment_id'])} · plan <span class="mono">{E(plan['plan_id'][:8])}</span> · version under test {E(arch['snapshot_ref'] or '—')} · authorization {E(arch['authorization_ref'] or '—')} · generated {E(gen)}</p>
-<div class="code c{code}" aria-label="exit code {code}"><span class="dot"></span><div><b>Exit code {code} · {E(title)}</b><p>{E(why)}</p></div></div>
+<div class="code c{code}" aria-label="exit code {code}"><span class="dot"></span><div><b>Exit code {code} · {E(title)}</b><p>{E(why)}</p></div></div>{quick_banner(plan, result)}
 <div class="nums">{''.join(f'<div><b>{v}</b><span>{E(l)}</span></div>' for v, l in kpis)}</div>
 <div class="two"><div><h2>Readiness</h2>{gaps_html}<p class="sub" style="margin-top:10px">{E(integrity)}</p></div>
 <div><h2>Coverage by module</h2><div class="mods">{mod_rows}</div><div class="legend">{legend}</div></div></div>
@@ -385,7 +394,7 @@ def render_document(plan, result, findings=(), generated_at=None):
 <title>Merestone report · {E(arch['system_name'])}</title><style>{DOC_CSS}</style></head><body><div class="page">
 <div class="brand">{MARK}merestone<span>· assessment report</span></div>
 <h1>{E(arch['system_name'])}</h1><p class="sub">Assessment {E(arch['assessment_id'])} · plan <span class="mono">{E(plan['plan_id'][:8])}</span> · generated {E(gen)}</p>
-<div class="code c{code}"><span class="dot"></span><div><b>Exit code {code} · {E(title)}</b><p>{E(why)}</p></div></div>
+<div class="code c{code}"><span class="dot"></span><div><b>Exit code {code} · {E(title)}</b><p>{E(why)}</p></div></div>{quick_banner(plan, result)}
 <div class="nums">{''.join(f'<div><b>{v}</b><span>{E(l)}</span></div>' for v, l in nums)}</div>
 <table class="metaT"><tr><td>Version under test</td><td>{E(arch['snapshot_ref'] or '—')}</td></tr><tr><td>Authorization</td><td>{E(arch['authorization_ref'] or '—')}</td></tr>
 <tr><td>Inventory reviewed by</td><td>{E(arch['inventory_review']['reviewer'] or '—')} {E(arch['inventory_review']['reviewed_at'])}</td></tr><tr><td>Integrity</td><td>{E(integrity)}</td></tr></table>
