@@ -18,4 +18,4 @@ merestone = "merestone:main"
 # Install in editable mode (pip install -e .): the CLI reads the catalog, schemas and
 # templates from this folder, so a regular (non-editable) install is not supported.
 py-modules = ["merestone", "operational", "governance", "jsonutil", "fieldguide", "report_html", "ui_server"]
-packages = ["adapters"]
+packages = ["adapters", "adapters.scanners"]

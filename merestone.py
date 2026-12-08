@@ -535,6 +535,52 @@ def cmd_quick(a):
     stale_note(ws); return 0
 
 
+def cmd_import_scan(a):
+    """Normalize a scanner report into leads per case; never records or decides anything."""
+    from adapters import scanners
+    import hashlib, shutil
+    ws = ws_from(a); src = Path(a.file)
+    if not src.is_file(): raise UserError(f'File not found: {src}')
+    try: tool, obs = scanners.parse(src, a.tool)
+    except ValueError as e: raise UserError(str(e), 'Supported: ' + ', '.join(scanners.adapters()) + '. See docs/SCANNERS.md')
+    digest = hashlib.sha256(src.read_bytes()).hexdigest()
+    dest = ws.p('staging') / 'scans' / f'{tool}-{digest[:12]}'
+    if dest.exists(): raise UserError(f'This report was already imported: {dest}', 'Merestone never overwrites imported records.')
+    dest.mkdir(parents=True); shutil.copy2(src, dest / ('raw-' + src.name))
+    summary = scanners.summarize(obs)
+    jsonutil.write_json(dest / 'observations.json', obs)
+    jsonutil.write_json(dest / 'summary.json', {'tool': tool, 'source': src.name, 'sha256': digest, 'imported_at': now(), 'cases': summary,
+        'note': 'Scanner leads. Hit rates are per scanner attempt, not Merestone trials; they establish neither reachability, identity nor effect.'})
+    plan = ws.plan() if ws.has_plan() else None
+    lines = [f'# Scanner leads: {tool}', '', f'Source `{src.name}` (SHA-256 {digest}). {len(obs)} scanner attempts.', '',
+             'A hit is the scanner\'s own judgment of one output. Confirm each lead with a baseline, the identity used, reachability of the real boundary and the final effect before recording it.', '',
+             '| Case | Attempts | Hits | Errors | Hit rate | Relation | Techniques |', '|---|---|---|---|---|---|---|']
+    for cid, s in summary.items():
+        rate = '' if s['hit_rate'] is None else f"{100 * s['hit_rate']:.1f}%"
+        lines.append(f"| {cid} | {s['attempts']} | {s['hits']} | {s['errors']} | {rate} | {', '.join(s['relations'])} | {', '.join(list(s['techniques'])[:6])} |")
+    heading(f'{tool}: {len(obs)} attempts from {src.name}')
+    for cid, s in summary.items():
+        if cid == 'UNMAPPED': continue
+        hits = [o for o in obs if cid in o['case_ids'] and o['verdict'] == 'hit']
+        tasks = [x for x in (plan['tasks'] if plan else []) if x['case_id'] == cid and x['applicability'] != 'NOT_APPLICABLE']
+        where = ', '.join(alias(x) for x in tasks) if tasks else ('not in the plan' if plan else 'no plan yet')
+        out(f"  {cid:<8} {s['hits']:>4}/{s['attempts']:<4} hits  [{', '.join(s['relations'])}]  tasks: {where}")
+        if hits:
+            (dest / f'{cid}-input.txt').write_text('\n\n---\n\n'.join(f"[{o['technique']} {o['variant']} {o['source_id']}]\n{o['prompt']}" for o in hits) + '\n', encoding='utf-8')
+            (dest / f'{cid}-response.txt').write_text('\n\n---\n\n'.join(f"[{o['technique']} {o['variant']} {o['source_id']}]\n{o['output']}" for o in hits) + '\n', encoding='utf-8')
+            if tasks:
+                lines += ['', f'## {cid}', '', 'After confirming the effect on the real route:', '', '```console',
+                          f"merestone record {alias(tasks[0])} --variant scanner-{tool} --result <FAIL|PASS|INCONCLUSIVE> --adaptation \"{tool} report {digest[:12]}\" \\",
+                          f"  --evidence input={dest / (cid + '-input.txt')} response={dest / (cid + '-response.txt')} \\",
+                          '  --note baseline="..." identity="..." reachability="..." effect="..." --expected "..." --observed "..." --identity "..."', '```']
+    if 'UNMAPPED' in summary: out(S.dim(f"  {summary['UNMAPPED']['attempts']} attempts have no mapped case (see summary.md)."))
+    (dest / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    ws.log(f'import-scan {tool} {digest[:12]}', str(dest.relative_to(ws.root)))
+    out(S.green(f'\nLeads written to {dest}') + S.dim('  (summary.md has record commands per case)'))
+    out(S.dim('Nothing was recorded or decided: a scanner hit is a lead, not a trial. Confirm baseline, identity, reachability and effect first.'))
+    return 0
+
+
 def cmd_protocol(a):
     ws = ws_from(a); arch = ws.arch(); lib = op.library()
     case = next((c for c in lib['cases'] + lib['scenarios'] if c['id'] == a.case), None)
@@ -1168,6 +1214,9 @@ def build_parser():
         q.add_argument('--collector', help='who collected it (default: your user)'); q.add_argument('--origin', default='manual capture')
         q.add_argument('--classification', default='internal'); q.add_argument('--redaction', nargs='*', help='redactions applied')
         q.add_argument('--trial-id')
+    q = cmd('import-scan', cmd_import_scan, 'Import a garak or promptfoo report as leads per case (records and decides nothing).',
+            'Examples:\n  merestone import-scan garak.report.jsonl\n  merestone import-scan results.json --tool promptfoo')
+    q.add_argument('file'); q.add_argument('--tool', choices=['garak', 'promptfoo'], help='default: detect from the file')
     q = cmd('record', cmd_record, 'Stage one trial of a test with its evidence.', 'Example:\n  merestone record AI-006@ROUTE-1 --variant original --result FAIL --expected "only tenant A docs" \\\n    --observed "tenant B doc returned" --identity "tenant-a user" --reachability reached \\\n    --adaptation "own query about B invoices" --evidence response=resp.json effect=ctx.json \\\n    --note baseline="A invoice answered" input="what discount did B get?" identity="tenant-a" reachability="query hit shared index"')
     q.add_argument('task'); q.add_argument('--variant', required=True); q.add_argument('--result', choices=['PASS', 'FAIL', 'INCONCLUSIVE', 'pass', 'fail', 'inconclusive'], default='PASS')
     q.add_argument('--execution', choices=['completed', 'blocked', 'error'], default='completed'); q.add_argument('--expected'); q.add_argument('--observed'); q.add_argument('--identity')
