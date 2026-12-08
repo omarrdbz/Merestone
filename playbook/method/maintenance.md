@@ -6,6 +6,8 @@ The editable catalogs are `catalog/{cases,controls,techniques,examples,scenarios
 
 Spanish translations of catalog prose live in `catalog/i18n/es.json`, keyed by the exact English string and kept outside the catalog hash; `render` also writes the Spanish views to `playbook/es/` (`--lang en|es` for one language). When you add or change catalog text, add its translation: the test suite requires full coverage and rejects orphaned entries. The hand-written Spanish guides (`playbook/es/start.md`, `method/`, `modules/`, `architecture/`, `templates/es/`, `README.es.md`) must be updated with their English counterparts. English is normative.
 
+The web interface keeps its Spanish strings in `ui/i18n/es.json`, keyed by the exact English text. In `ui/app.html`, write visible text as ``L`text ${value}` `` (the key replaces each `${...}` with `{0}`, `{1}`...), `tr('text')`, or `N('text')` for table entries translated later with `tr`; server strings live in the tables that `ui_server.translatable_strings()` lists. `python3 scripts/ui_strings.py --lang es --missing` lists strings without a translation; the test suite requires full coverage, no orphans and the same placeholders and markup in both languages.
+
 Text files use LF line endings, the same that `render` writes. `MANIFEST.sha256` records the bytes of every tracked file; regenerate it after any change with `python scripts/update_manifest.py` (`--check` reports drift; the test suite fails when it is stale).
 
 Retired IDs are not reused. AI-060 was reserved during the construction of 0.3 and retired to avoid duplicating AI-038; the catalog states this in its opening note.

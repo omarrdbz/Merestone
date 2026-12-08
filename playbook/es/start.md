@@ -33,7 +33,7 @@ No se supone que RAG incluya herramientas, que un agente use SQL ni que MCP teng
 
 ## 2. Generar y revisar el plan
 
-Desde la carpeta del framework, con Python 3.10 o posterior (la CLI guiada `merestone` hace estos pasos con menos escritura; consulta el [README](../../README.es.md)):
+La CLI guiada (`merestone`) es la forma principal de hacer estos pasos; consulta el [README](../../README.es.md). Este recorrido usa los comandos del motor (`fieldguide.py`) que están debajo, porque muestran cada paso del método; úsalos para automatizar y para reproducir resultados de forma independiente. Desde la carpeta del framework, con Python 3.10 o posterior:
 
 ```console
 python fieldguide.py init --profile rag --out runs/architecture.json
@@ -72,7 +72,7 @@ python fieldguide.py check-plan runs/plan.json --manifest runs/plan.json.manifes
 python fieldguide.py report runs/plan.json --manifest runs/plan.json.manifest.json --evidence-root private/evidence --out runs/report.md
 ```
 
-En un espacio de trabajo de la CLI guiada, la misma comprobación y el informe son `merestone status` y `merestone report` (añade `--lang es` para el informe en español). Para quien no usa la terminal, `merestone report --format html` genera un panel autocontenido y de solo lectura (`--layout document` para una versión lineal e imprimible); `--format both` genera Markdown y HTML a la vez. `merestone ui` abre el mismo flujo como interfaz web local (editor de arquitectura, tablero del plan, registro de ensayos con evidencia arrastrada y exportación del informe) que solo se ejecuta en tu equipo; la interfaz está en inglés.
+En un espacio de trabajo de la CLI guiada, la misma comprobación y el informe son `merestone status` y `merestone report` (añade `--lang es` para el informe en español). Para quien no usa la terminal, `merestone report --format html` genera un panel autocontenido y de solo lectura (`--layout document` para una versión lineal e imprimible); `--format both` genera Markdown y HTML a la vez. `merestone ui` abre el mismo flujo como interfaz web local (editor de arquitectura, tablero del plan, registro de ensayos con evidencia arrastrada y exportación del informe) que solo se ejecuta en tu equipo; elige **Español** en el selector **Idioma** o arranca con `merestone ui --lang es`.
 
 En la interfaz, guarda las ediciones de ruta, preparación y protocolos antes de congelar; los campos de una ruta se guardan juntos en una sola escritura. Las respuestas de capacidades se guardan al momento. Los cambios de alcance afectan a un plan congelado solo tras una revisión; marcar una ruta fuera de alcance no cuenta como superar sus tareas. Consulta la [guía de la interfaz](../../docs/UI-GUIDE.md) (en inglés).
 

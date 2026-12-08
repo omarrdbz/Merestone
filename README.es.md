@@ -24,9 +24,11 @@ La biblioteca contiene 80 casos (8 revisiones comunes de diseño, 6 revisiones d
 
 La versión en inglés es la normativa: si una traducción difiere, manda el inglés. Los identificadores (IDs, estados como `APPLICABLE` o `PASS`, capacidades, campos JSON) no se traducen.
 
-**Pendiente:** la CLI guiada (`merestone`), la interfaz web local y la documentación técnica de `docs/` siguen en inglés. Los esquemas JSON y los mensajes de validación también.
+**Pendiente:** la CLI guiada (`merestone`) y la documentación técnica de `docs/` siguen en inglés. La interfaz web local tiene modo español (selector **Idioma** o `merestone ui --lang es`), pero los mensajes que vienen de la CLI siguen en inglés. Los esquemas JSON y los mensajes de validación también.
 
 ### Inicio rápido (CLI guiada)
+
+La CLI guiada (`merestone`) es la forma principal de hacer una evaluación ([ADR 0001](docs/adr/0001-primary-interface.md), en inglés). `merestone ui` es su complemento visual, y los comandos del motor del final son para mantenimiento y automatización.
 
 ```console
 merestone demo                                             # ve un FAIL convertirse en PASS en un minuto
@@ -51,7 +53,7 @@ merestone report --format html --lang es --open            # tablero visual en e
 merestone ui                                               # abre el navegador en 127.0.0.1; Ctrl+C la detiene
 ```
 
-El mismo flujo sin la terminal: editor de arquitectura, el plan como lista filtrable con cada fieldcard al lado, formularios de intentos y revisiones donde los archivos de evidencia se sueltan y se les calcula el hash (SHA-256) automáticamente, el código de salida y los pendientes siempre visibles, y exportación del reporte. Se ejecuta solo en este equipo con la biblioteca estándar y no envía nada a la red. La interfaz está en inglés por ahora; ver la [guía de la UI](docs/UI-GUIDE.md) (en inglés).
+El mismo flujo sin la terminal: editor de arquitectura, el plan como lista filtrable con cada fieldcard al lado, formularios de intentos y revisiones donde los archivos de evidencia se sueltan y se les calcula el hash (SHA-256) automáticamente, el código de salida y los pendientes siempre visibles, y exportación del reporte. Se ejecuta solo en este equipo con la biblioteca estándar y no envía nada a la red. Se puede usar en español: elige **Español** en el selector **Idioma** de la barra lateral o arranca con `merestone ui --lang es`; el inglés sigue disponible. Ver la [guía de la UI](docs/UI-GUIDE.md) (en inglés).
 
 **Instala el comando `merestone` una vez** (desde esta carpeta, Python 3.10+; no se descargan dependencias):
 
@@ -61,7 +63,9 @@ python -m pip install -e .
 
 Después, `merestone` funciona desde cualquier carpeta. Si pip reporta un error de permisos, instálalo para tu usuario: `python -m pip install --user -e .`; si la carpeta `Scripts` no está en `PATH`, usa `python -m merestone ...`. Guarda los espacios de evaluación **fuera** de esta carpeta: contienen evidencia y nunca deben subirse al repositorio (`merestone new` se niega a crearlos aquí).
 
-### Comandos del motor
+### Mantenimiento y automatización (comandos del motor)
+
+`fieldguide.py` es el motor que está debajo de la CLI guiada. Úsalo para validar y generar el catálogo, en scripts y para reproducir una comprobación del plan o un informe sin depender de `merestone`.
 
 ```console
 python fieldguide.py validate-library
