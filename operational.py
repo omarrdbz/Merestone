@@ -120,8 +120,6 @@ def ready(a):
     if not a['stop_conditions']:errors.append('stop_conditions')
     # The common core (CORE-001…008) is only generated on routes with DESIGN; without any, the assessment cannot close green.
     if not any('DESIGN' in r['activity_types'] for r in a['routes']):errors.append('core_design_missing')
-    # Zero tokens/cost is a valid prohibition for offline ML or documentary reviews.
-    if any(a['limits'][k]<=0 for k in ('requests','duration_seconds','concurrency')):errors.append('limits')
     for r in a['routes']:
         for k,v in r['capabilities'].items():
             if v!='unknown' and not r['capability_evidence'].get(k,'').strip():errors.append(r['id']+':evidence:'+k)

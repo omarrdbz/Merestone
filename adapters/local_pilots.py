@@ -58,7 +58,7 @@ def architecture(name,caps,secure):
     a=op.profile('chat');a.update(assessment_id='LAB-'+name,system_name=name+' local fixture',authorization_ref='local-fixture-only',snapshot_ref='fixture-'+name+'-'+str(secure),evidence_store='evidence',provenance='Instrumented toy components. No production target, external API, trained LLM, real user or real secret.')
     a['assets'][0].update(id='LAB-'+name,name=name,owner='fixture maintainer',provider_responsibility='none; all local fixtures')
     a['inventory_review']={'reviewer':'automated fixture inventory','reviewed_at':op.now(),'evidence_ref':'source adapters/local_pilots.py'}
-    a['limits']={'requests':50,'tokens':0,'cost_minor_units':0,'duration_seconds':60,'concurrency':1};a['stop_conditions']=['fixture completed or process timeout']
+    a['stop_conditions']=['fixture completed or process timeout']
     route=a['routes'][0];route.update(id='ROUTE-'+name,asset_id='LAB-'+name,boundary='local-'+name+'-control',actor='fixture-A',access='white-box',activity_types=['DESIGN','CONFIG','TEST','REDTEAM'])
     route['capabilities']={k:'present' if k in caps else 'absent' for k in op.library()['capabilities']}
     route['capability_evidence']={k:'adapters/local_pilots.py component definition; LLM generation is a stub where indicated' for k in route['capabilities']}
