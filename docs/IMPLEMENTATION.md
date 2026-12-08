@@ -8,6 +8,7 @@
 | `fieldguide.py` / `operational.py` | Capability-based selection, frozen plan, fieldcards, validation and reporting | Does not execute attacks or automatically interpret arbitrary evidence |
 | `adapters/import_observations.py` | Imports trials and evidence from the instrumented system | The adapter/evaluator provides the observations and the judgment |
 | `governance.py` | Plan revision, comparison and finding lifecycle | Checks consistency; does not authenticate the approver's identity or authority |
+| `adapters/scanners/` (`merestone import-scan`) | Normalizes garak and promptfoo reports into leads per case, with a mapping table and files ready to attach as `input`/`response` evidence ([details](SCANNERS.md)) | Never records or decides; a scanner hit establishes neither identity, reachability nor effect |
 | `adapters/local_pilots.py` | Three fixtures with vulnerable/corrected controls | Toy classifier, fixed RAG response and minimal MCP stdio; not a production model |
 | `jsonutil.py` | Strict JSON reading/writing, canonical hashing and the schema subset used by the contracts | Not a universal JSON Schema validator |
 
