@@ -8,6 +8,12 @@ Text files use LF line endings, the same that `render` writes. `MANIFEST.sha256`
 
 Retired IDs are not reused. AI-060 was reserved during the construction of 0.3 and retired to avoid duplicating AI-038; the catalog states this in its opening note.
 
+## Field notes
+
+`catalog/fieldnotes/index.json` (contract `schemas/fieldnotes-v3.schema.json`) holds practitioner guidance per case: what the card really tests, example inputs, signals in logs and traces, and common mistakes by stack. `render` adds it to the fieldcard under **Field notes**. It is deliberately **outside the catalog hash**: it never changes obligations, oracles or frozen plans, so it can be improved without a plan revision. Anything that changes what counts as PASS or FAIL belongs in the case itself, not in its notes.
+
+The first 15 notes cover the cases most often selected by the profiles or most common in assessments of LLM applications: AI-001, AI-002, AI-003, AI-006, AI-011, AI-012, AI-013, AI-014, AI-015, AI-019, AI-021, AI-025, AI-027, AI-042 and AI-046. They are author drafts (`review.status`), pending independent review. Stack-specific pitfalls describe common misconfigurations to check, not verified behavior of a given version; confirm them against the deployed version.
+
 ## Adding content
 
 1. Define objective, threat, capabilities, boundary and control/invariant. Check whether it already exists.

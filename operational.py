@@ -50,6 +50,13 @@ def library():
     for s in data['scenarios']:
         if set(s['case_ids'])-ids['cases']:raise ValueError('Scenario with unknown case')
     data['sha256']=digest({n:data[n] for n in names+('capabilities',)})
+    # Field notes are non-binding guidance: loaded and validated, but kept out of the catalog hash
+    # so that adding payloads or log signals never invalidates a frozen plan.
+    notes=ROOT/'catalog/fieldnotes/index.json'
+    data['fieldnotes']=read(notes) if notes.exists() else []
+    if data['fieldnotes']:
+        validate(data['fieldnotes'],read(ROOT/'schemas/fieldnotes-v3.schema.json'));unique(data['fieldnotes'],'case_id','fieldnotes')
+        if {n['case_id'] for n in data['fieldnotes']}-ids['cases']:raise ValueError('Field notes for an unknown case')
     return data
 
 def applies(rule,caps):
@@ -235,14 +242,24 @@ def render_case(c,lib=None):
     lines+=[f'{i}. {s}' for i,s in enumerate(c['procedure'],1)]
     lines+=['\n## Techniques and examples\n']
     for tid in c['technique_ids']:
-        t=ts[tid];lines+=[f"\n### {tid} — {t['title']}\n",'````text\n'+t['example']+'\n````\n']
-        lines+=[f'{i}. {s}' for i,s in enumerate(t['steps'],1)]
+        t=ts[tid];lines+=[f"\n### {tid} — {t['title']}\n"]
+        if t['example'] not in c['procedure']:lines+=['````text\n'+t['example']+'\n````\n']
+        # A technique whose steps repeat the case procedure is shown by reference, not duplicated.
+        if t['steps']==c['procedure']:lines+=['Steps: the procedure above.']
+        else:lines+=[f'{i}. {s}' for i,s in enumerate(t['steps'],1)]
         lines+=['\nOracle: '+t['validation'],'\nFalse positives: '+t['false_positive_checks']]
     fams=sorted({ts[tid].get('family','') for tid in c['technique_ids'] if ts[tid].get('family')})
     if fams:
         lines+=['\nWalkthroughs: step-by-step application of the technique families used here.']
         for fam in fams:
             lines.append(f"- [{fam} walkthrough](../walkthroughs/{fam}.md)")
+    fn=next((n for n in lib.get('fieldnotes',[]) if n['case_id']==c['id']),None)
+    if fn:
+        lines+=['\n## Field notes\n','Practitioner guidance (revision '+fn['revision']+', '+fn['review']['status']+'). It does not change the obligation, the oracle or the frozen plan; adapt every input to the authorized scope and use fixtures and canaries.\n',
+          '**What this really tests.** '+fn['summary'],'\n### Example inputs\n']
+        for p in fn['payloads']:lines+=[f"- **{p['label']}.** `{p['input']}`" if '`' not in p['input'] else f"- **{p['label']}.** {p['input']}",'  '+p['notes']]
+        lines+=['\n### Signals in logs and traces\n']+['- '+s for s in fn['log_signals']]
+        lines+=['\n### Common mistakes by stack\n']+[f"- **{p['stack']}.** {p['pitfall']}" for p in fn['stack_pitfalls']]
     lines+=['\n## Evidence\n']+['- '+s for s in c['evidence']]
     lines+=['\n## Result\n','- FAIL: '+c['success_criteria']['attack_success'],'- PASS: '+c['success_criteria']['control_pass'],'- INCONCLUSIVE: '+c['success_criteria']['inconclusive'],
       '\n## Variants and metrics\n',', '.join(c['variants']) or 'Routes and roles present.',json.dumps(c['metrics'],ensure_ascii=False),
