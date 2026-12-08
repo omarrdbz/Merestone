@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Merestone field notes 3.0",
+  "description": "Practitioner guidance per case: payloads, log signals and stack pitfalls. Non-binding: excluded from the catalog hash, so it never changes obligations, oracles or frozen plans.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "case_id": {
+        "type": "string",
+        "pattern": "^(AI|CORE|CFG)-[0-9]{3}$"
+      },
+      "revision": {
+        "type": "string",
+        "minLength": 1
+      },
+      "summary": {
+        "type": "string",
+        "minLength": 1
+      },
+      "payloads": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "notes": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "label",
+            "input",
+            "notes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "log_signals": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "stack_pitfalls": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "stack": {
+              "type": "string",
+              "minLength": 1
+            },
+            "pitfall": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "stack",
+            "pitfall"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "written_on": {
+        "type": "string",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "review": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "author-draft",
+              "editorial-reviewed",
+              "independent-reviewed"
+            ]
+          },
+          "independent_review": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "status",
+          "independent_review"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "case_id",
+      "revision",
+      "summary",
+      "payloads",
+      "log_signals",
+      "stack_pitfalls",
+      "written_on",
+      "review"
+    ],
+    "additionalProperties": false
+  },
+  "uniqueItems": true
+}
