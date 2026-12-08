@@ -20,7 +20,7 @@ The library contains 75 cases (8 common design reviews, 6 configuration reviews 
 merestone demo                                             # watch a FAIL become a PASS in a minute
 merestone new ../assessments/my-eval --profile rag --guided   # workspace + 16 plain-language questions
 cd ../assessments/my-eval
-merestone setup                                            # permission, version, limits, access... one question at a time
+merestone setup                                            # permission, version, access... one question at a time
 merestone route edit ROUTE-1 --actor "..." --path "app -> search -> model -> answer"   # the flow you assess
 merestone status                                           # what is missing and the exact command to fix it
 merestone plan                                             # freeze the plan
