@@ -6,7 +6,7 @@ import operational as op
 def architecture(present=(),activities=None):
     a=op.profile('chat');a.update(assessment_id='SYNTHETIC',system_name='Synthetic fixture',authorization_ref='fixture-auth',snapshot_ref='fixture-snapshot',evidence_store='local-fixture')
     a['inventory_review']={'reviewer':'fixture-reviewer','reviewed_at':'2026-09-28T00:00:00Z','evidence_ref':'fixture-inventory'}
-    a['limits']={'requests':100,'tokens':0,'cost_minor_units':0,'duration_seconds':60,'concurrency':1};a['stop_conditions']=['fixture complete']
+    a['stop_conditions']=['fixture complete']
     r=a['routes'][0];r.update(boundary='fixture-boundary',actor='fixture-user',access='gray-box',activity_types=activities or ['DESIGN','CONFIG','TEST'])
     r['capabilities']={k:'present' if k in present else 'absent' for k in op.library()['capabilities']}
     r['capability_evidence']={k:'fixture-config' for k in r['capabilities']}
@@ -29,6 +29,22 @@ def complete(plan,root,result='PASS'):
     return plan
 
 class OperationalTests(unittest.TestCase):
+    def test_limits_are_optional_and_legacy_plans_keep_their_manifest(self):
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy), tempfile.TemporaryDirectory() as root:
+                a=architecture()
+                self.assertNotIn('limits', a)
+                if legacy:
+                    a['limits']={k:0 for k in ('requests','tokens','cost_minor_units','duration_seconds','concurrency')}
+                plan=op.make_plan(a)
+                approved=op.manifest(plan)
+                complete(plan,root)
+                before=copy.deepcopy(plan)
+                result=op.check_plan(plan,approved_manifest=approved,evidence_root=root)
+                self.assertNotIn('limits',result['readiness_gaps'])
+                self.assertEqual(result['exit_code'],0)
+                self.assertEqual(plan,before)
+
     def test_unknown_is_not_absent(self):
         self.assertEqual(op.applies([['retrieval']],{}),'UNKNOWN')
         self.assertEqual(op.applies([['retrieval']],{'retrieval':'absent'}),'NOT_APPLICABLE')
