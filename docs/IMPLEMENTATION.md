@@ -70,7 +70,7 @@ Fieldcards are regenerated from the catalog. Plans, reports and pilots require a
 | Command | What it does |
 |---|---|
 | `new <folder> --profile P [--guided]` | Creates a workspace (`merestone.json`, `architecture.json`, `evidence/`, `plans/`, `manifests/`, `reports/`, `staging/`). `--guided` asks 16 yes/no/unsure questions that set capabilities; unsure answers stay `unknown`. |
-| `setup` | Asks, one by one and in plain language, for everything needed before freezing the plan: permission, version under test, inventory reviewer and source, stop conditions, load limits, access, actor and boundary. Enter skips an item. |
+| `setup` | Asks, one by one and in plain language, for everything needed before freezing the plan: permission, version under test, inventory reviewer and source, stop conditions, access, actor and boundary. Enter skips an item. |
 | `status` / `check [--json]` | Exit code, coverage by module and the next concrete commands. Before a plan exists it shows a checklist: what each item means, why it matters and the command that sets it. `plan` refuses to freeze while blocking items (readiness gaps and unknown access) remain, unless `--anyway` is passed. |
 | `caps`, `set`, `protocol` | Edit capabilities (with `--source`), scope and readiness fields (including `permissions` and `check` per route), and frozen test protocols without editing JSON. `set boundary` drops trust boundary marks that are no longer steps of the new path and says which. |
 | `route [list\|add\|edit\|remove]` | The flows being assessed. `route` lists actor, permissions, path, marked trust boundaries and check. `route edit ID --actor --permissions --path --access --activities --scope --check --trust "FROM -> TO: CHANGES \| NOTE" [--no-trust]` validates every option and writes once, or writes nothing. `route add [ID] [--like ROUTE] [--copy-caps]` copies the activities, starts access unknown and capabilities unknown (or copied with their sources) and gives the route its own threat. `route remove ID` refuses routes in the frozen plan (mark them out of scope instead) and never changes plans or evidence. |
@@ -89,3 +89,9 @@ Records are append-only: the frozen plan is never rewritten, each decision produ
 ## Implementation limits
 
 The delivery is an operational playbook with local tools. It does not include a multi-user service, signatures, enterprise encryption/retention, universal connectors, ticket management or automatic execution of all procedures. Controls are verified through fieldcards and specific adapters. The pilots test the local walkthrough, not the security of a real system.
+
+### Test preparation and legacy load limits
+
+The browser prepares protocols alongside each fieldcard, before freezing or from the task panel. Drafts are isolated by route and case. Catalog variants and result criteria seed editable suggestions; the assessor must justify the sample size before saving. The current frozen protocol remains authoritative for trial counts and results.
+
+The `limits` setup field and CLI setter have been removed. New architecture profiles omit it and readiness ignores it. Both v3 schemas accept it only as optional legacy metadata so existing frozen plans and their signed-off manifests remain readable without rewriting their contents.
