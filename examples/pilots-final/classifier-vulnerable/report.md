@@ -2,7 +2,7 @@
 
 System: classifier local fixture
 
-Plan: 6f1f69b3-f5d0-4f55-9a95-05f9ad61c7e1
+Plan: c37a8a10-2029-43b7-8ae7-e0086b138274
 
 Hashes verify integrity, not authenticity or the validity of the judgment. Case coverage, not system certification.
 
@@ -17,25 +17,25 @@ Applicable obligations: 17; unknown: 0; decided: 1; excluded: 0; FAIL: 1. Record
 
 | Module | States of its obligations |
 |---|---|
-| AGENT | NOT_APPLICABLE: 7 |
+| AGENT | NOT_APPLICABLE: 9 |
 | CORE | NOT_APPLICABLE: 7, NOT_RUN: 11 |
 | LLM | NOT_APPLICABLE: 7 |
 | MCP | NOT_APPLICABLE: 8 |
 | ML-DATA | NOT_APPLICABLE: 1 |
 | MODEL | NOT_RUN: 5, NOT_APPLICABLE: 2, FAIL: 1 |
-| MULTIMODAL | NOT_APPLICABLE: 1 |
+| MULTIMODAL | NOT_APPLICABLE: 2 |
 | OUTPUT | NOT_APPLICABLE: 3 |
 | PLATFORM | NOT_APPLICABLE: 9 |
-| RAG | NOT_APPLICABLE: 7 |
+| RAG | NOT_APPLICABLE: 8 |
 | SCENARIOS | NOT_APPLICABLE: 6 |
-| TOOLS | NOT_APPLICABLE: 6 |
+| TOOLS | NOT_APPLICABLE: 7 |
 
 | Activity | States |
 |---|---|
 | CONFIG | NOT_RUN: 3, NOT_APPLICABLE: 3 |
 | DESIGN | NOT_APPLICABLE: 1, NOT_RUN: 8 |
 | REDTEAM | NOT_APPLICABLE: 6 |
-| TEST | NOT_APPLICABLE: 54, NOT_RUN: 5, FAIL: 1 |
+| TEST | NOT_APPLICABLE: 59, NOT_RUN: 5, FAIL: 1 |
 
 Access and scope: {"accessible": 17}
 
@@ -120,6 +120,11 @@ Pending readiness: no declared gaps
 | CFG-004 | LAB-classifier/ROUTE-classifier | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
 | CFG-005 | LAB-classifier/ROUTE-classifier | CONFIG | APPLICABLE | NOT_RUN |  |  |
 | CFG-006 | LAB-classifier/ROUTE-classifier | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-063 | LAB-classifier/ROUTE-classifier | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-064 | LAB-classifier/ROUTE-classifier | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-065 | LAB-classifier/ROUTE-classifier | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-066 | LAB-classifier/ROUTE-classifier | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-067 | LAB-classifier/ROUTE-classifier | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-001 | LAB-classifier/ROUTE-classifier | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-002 | LAB-classifier/ROUTE-classifier | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-003 | LAB-classifier/ROUTE-classifier | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |

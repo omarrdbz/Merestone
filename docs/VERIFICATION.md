@@ -15,6 +15,9 @@ The [2026-10-13 UI audit](UX-AUDIT.md) adds current regression coverage: **91 Py
 
 ## Catalog, examples and walkthroughs
 
+Since 0.3.0 the catalog has grown to 80 cases, 90 techniques, 134 example inputs and 128 mappings (cases AI-063…AI-067, added 2026-12-08 as author drafts; `python fieldguide.py validate-library` gives the current counts). The record below describes the 0.3.0 catalog. The pilot records in `examples/pilots-final` were regenerated against the current catalog.
+
+
 [Final verification record](verification-final.json): 75 cases, 31 controls, 85 techniques, 129 example inputs, 15 technique walkthroughs and 114 mappings with metadata. All local links reviewed exist; every generated view matches the catalog.
 
 Example inputs and walkthroughs are Merestone-original and regenerated from the catalog by `render`; the framework is self-contained.

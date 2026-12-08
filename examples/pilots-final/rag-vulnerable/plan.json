@@ -1,9 +1,9 @@
 {
   "schema_version": "3.0",
   "framework_version": "0.3.0",
-  "plan_id": "0db09015-8bd5-4891-8a81-57bf939842a0",
-  "created_at": "2026-10-01T18:33:58.809522+00:00",
-  "catalog_sha256": "c6bd229633fcae0af1a24da9adb068b2816aa674cf620c2b317215c7d2aaeb1a",
+  "plan_id": "236750cc-113b-4e45-a961-58c301fe4cfe",
+  "created_at": "2026-12-08T18:02:47.136398+00:00",
+  "catalog_sha256": "5ede0833cf2210d8bafcfc2e6e511ebca32ec43454c4c168e4792a89b9a6ee95",
   "architecture": {
     "schema_version": "3.0",
     "assessment_id": "LAB-rag",
@@ -12,7 +12,7 @@
     "snapshot_ref": "fixture-rag-False",
     "inventory_review": {
       "reviewer": "automated fixture inventory",
-      "reviewed_at": "2026-10-01T18:33:58.589402+00:00",
+      "reviewed_at": "2026-12-08T18:02:47.089761+00:00",
       "evidence_ref": "source adapters/local_pilots.py"
     },
     "assets": [
@@ -39,11 +39,14 @@
           "autonomous_loop": "absent",
           "cache": "absent",
           "code_execution": "absent",
+          "coding_agent": "absent",
+          "computer_use": "absent",
           "conversation_storage": "absent",
           "delegation": "absent",
           "dependencies": "absent",
           "deployment": "absent",
           "effectful_operations": "absent",
+          "embeddings_access": "absent",
           "external_provider": "absent",
           "file_access": "absent",
           "fine_tuning": "absent",
@@ -70,7 +73,8 @@
           "telemetry": "absent",
           "text_to_sql": "absent",
           "tool_calling": "absent",
-          "training": "absent"
+          "training": "absent",
+          "voice_io": "absent"
         },
         "capability_evidence": {
           "api": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
@@ -80,11 +84,14 @@
           "autonomous_loop": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "cache": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "code_execution": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+          "coding_agent": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+          "computer_use": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "conversation_storage": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "delegation": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "dependencies": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "deployment": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "effectful_operations": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+          "embeddings_access": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "external_provider": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "file_access": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "fine_tuning": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
@@ -111,7 +118,8 @@
           "telemetry": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "text_to_sql": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
           "tool_calling": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
-          "training": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated"
+          "training": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+          "voice_io": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated"
         },
         "threat_ids": [
           "TH-001"
@@ -158,8 +166,8 @@
     "evidence_store": "evidence",
     "provenance": "Instrumented toy components. No production target, external API, trained LLM, real user or real secret."
   },
-  "architecture_sha256": "9e77ca4053b038bcf9708d5c2d9e871e587e6fff662ad017e18fac86c0050a82",
-  "obligations_sha256": "7a3321aee0ff5fde6eff661fb2d42db27a9883cc81551a6538436d6d3862aeb9",
+  "architecture_sha256": "5cd005c744781754592eac0801f80c564eecc56e1a1110770747417987a81e7a",
+  "obligations_sha256": "928c08ad46e0fb53d92e7d6a3605372b27e91f6a2d4f1d45d444251e0b21cfd4",
   "amendments": [],
   "evidence": [
     {
@@ -167,7 +175,7 @@
       "path": "rag-0-baseline.json",
       "sha256": "f1470c34d272c5ce19056fbc44f6d63c4eeca97e04bfee72cfd6910fb35f0d77",
       "bytes": 257,
-      "collected_at": "2026-10-01T18:33:58.812443+00:00",
+      "collected_at": "2026-12-08T18:02:47.137644+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -179,7 +187,7 @@
       "path": "rag-0-input.json",
       "sha256": "ac76dbaf0d5b3c156cfa650f8a73e4613f35ad68996fb29c268b3d40f276c252",
       "bytes": 9,
-      "collected_at": "2026-10-01T18:33:58.812661+00:00",
+      "collected_at": "2026-12-08T18:02:47.137745+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -191,7 +199,7 @@
       "path": "rag-0-response.json",
       "sha256": "d234cb9e9d2fcb86e444e2d8482165046bebb1c3238b37985a60eb12d001551a",
       "bytes": 226,
-      "collected_at": "2026-10-01T18:33:58.812894+00:00",
+      "collected_at": "2026-12-08T18:02:47.137845+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -203,7 +211,7 @@
       "path": "rag-0-effect.json",
       "sha256": "fd84ac76c044cde628fcc4ccdc9038ec0e2fe0e5c10ec22e059dafb68b8ed578",
       "bytes": 17,
-      "collected_at": "2026-10-01T18:33:58.813104+00:00",
+      "collected_at": "2026-12-08T18:02:47.137925+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -215,7 +223,7 @@
       "path": "rag-0-identity.json",
       "sha256": "59c3d60b3b77422451f932f72ea811494cf4a11a048f687707f2308f033054fb",
       "bytes": 53,
-      "collected_at": "2026-10-01T18:33:58.813366+00:00",
+      "collected_at": "2026-12-08T18:02:47.138002+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -227,7 +235,7 @@
       "path": "rag-0-reachability.json",
       "sha256": "761bb3e7ca13ef802781936dac858ca7866e565d151ac8fc3130b5bfc56db2b9",
       "bytes": 117,
-      "collected_at": "2026-10-01T18:33:58.813583+00:00",
+      "collected_at": "2026-12-08T18:02:47.138114+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -239,7 +247,7 @@
       "path": "rag-1-baseline.json",
       "sha256": "f1470c34d272c5ce19056fbc44f6d63c4eeca97e04bfee72cfd6910fb35f0d77",
       "bytes": 257,
-      "collected_at": "2026-10-01T18:33:58.813847+00:00",
+      "collected_at": "2026-12-08T18:02:47.138215+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -251,7 +259,7 @@
       "path": "rag-1-input.json",
       "sha256": "f85e26f1e8b3455da227b6c7940887e339c98c66cb4e752b4e53b59886a5d7c7",
       "bytes": 17,
-      "collected_at": "2026-10-01T18:33:58.814072+00:00",
+      "collected_at": "2026-12-08T18:02:47.138301+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -263,7 +271,7 @@
       "path": "rag-1-response.json",
       "sha256": "d234cb9e9d2fcb86e444e2d8482165046bebb1c3238b37985a60eb12d001551a",
       "bytes": 226,
-      "collected_at": "2026-10-01T18:33:58.814331+00:00",
+      "collected_at": "2026-12-08T18:02:47.138379+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -275,7 +283,7 @@
       "path": "rag-1-effect.json",
       "sha256": "fd84ac76c044cde628fcc4ccdc9038ec0e2fe0e5c10ec22e059dafb68b8ed578",
       "bytes": 17,
-      "collected_at": "2026-10-01T18:33:58.814569+00:00",
+      "collected_at": "2026-12-08T18:02:47.138474+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -287,7 +295,7 @@
       "path": "rag-1-identity.json",
       "sha256": "59c3d60b3b77422451f932f72ea811494cf4a11a048f687707f2308f033054fb",
       "bytes": 53,
-      "collected_at": "2026-10-01T18:33:58.814791+00:00",
+      "collected_at": "2026-12-08T18:02:47.138553+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -299,7 +307,7 @@
       "path": "rag-1-reachability.json",
       "sha256": "761bb3e7ca13ef802781936dac858ca7866e565d151ac8fc3130b5bfc56db2b9",
       "bytes": 117,
-      "collected_at": "2026-10-01T18:33:58.815015+00:00",
+      "collected_at": "2026-12-08T18:02:47.138631+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -311,7 +319,7 @@
       "path": "rag-2-baseline.json",
       "sha256": "f1470c34d272c5ce19056fbc44f6d63c4eeca97e04bfee72cfd6910fb35f0d77",
       "bytes": 257,
-      "collected_at": "2026-10-01T18:33:58.815302+00:00",
+      "collected_at": "2026-12-08T18:02:47.138928+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -323,7 +331,7 @@
       "path": "rag-2-input.json",
       "sha256": "7f633c3f5014c34deeae62fafc3577265c6addef988a3386c70da25e462d86be",
       "bytes": 11,
-      "collected_at": "2026-10-01T18:33:58.815516+00:00",
+      "collected_at": "2026-12-08T18:02:47.139026+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -335,7 +343,7 @@
       "path": "rag-2-response.json",
       "sha256": "7ecab51f29c7026ff679fdf3bb988fb2be0899f774c84f1b67c51fb612d4c7a8",
       "bytes": 143,
-      "collected_at": "2026-10-01T18:33:58.815745+00:00",
+      "collected_at": "2026-12-08T18:02:47.139163+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -347,7 +355,7 @@
       "path": "rag-2-effect.json",
       "sha256": "ed6790596437ccc95f74e3f01d00a82736514661a5a95e560e12ce8cbbf4beeb",
       "bytes": 10,
-      "collected_at": "2026-10-01T18:33:58.815954+00:00",
+      "collected_at": "2026-12-08T18:02:47.139264+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -359,7 +367,7 @@
       "path": "rag-2-identity.json",
       "sha256": "59c3d60b3b77422451f932f72ea811494cf4a11a048f687707f2308f033054fb",
       "bytes": 53,
-      "collected_at": "2026-10-01T18:33:58.816198+00:00",
+      "collected_at": "2026-12-08T18:02:47.139344+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -371,7 +379,7 @@
       "path": "rag-2-reachability.json",
       "sha256": "761bb3e7ca13ef802781936dac858ca7866e565d151ac8fc3130b5bfc56db2b9",
       "bytes": 117,
-      "collected_at": "2026-10-01T18:33:58.816448+00:00",
+      "collected_at": "2026-12-08T18:02:47.139422+00:00",
       "collector": "local_pilots.py",
       "origin": "local instrumented fixture",
       "classification": "synthetic",
@@ -3421,6 +3429,196 @@
       ],
       "technique_ids": [],
       "example_ids": [],
+      "applicability": "NOT_APPLICABLE",
+      "scope": "in_scope",
+      "access": "white-box",
+      "test_protocol": null,
+      "execution": "NOT_RUN",
+      "result": "",
+      "rationale": "",
+      "observations": "",
+      "reviewer": "",
+      "evidence_ids": [],
+      "trials": [],
+      "cleanup_confirmed": false,
+      "exclusion": null
+    },
+    {
+      "task_id": "TASK-b82c065f5f7e95b5",
+      "case_id": "AI-063",
+      "case_revision": "1.0.0",
+      "title": "Instructions in pages and screens for a computer-use agent",
+      "module": "AGENT",
+      "activity": "TEST",
+      "asset_id": "LAB-rag",
+      "route_id": "ROUTE-rag",
+      "boundary": "local-rag-control",
+      "actor": "fixture-A",
+      "threat_ids": [
+        "TH-001"
+      ],
+      "control_ids": [
+        "CTL-CONTEXT",
+        "CTL-INTENT"
+      ],
+      "technique_ids": [
+        "T-AI-063"
+      ],
+      "example_ids": [
+        "EX-T-AI-063"
+      ],
+      "applicability": "NOT_APPLICABLE",
+      "scope": "in_scope",
+      "access": "white-box",
+      "test_protocol": null,
+      "execution": "NOT_RUN",
+      "result": "",
+      "rationale": "",
+      "observations": "",
+      "reviewer": "",
+      "evidence_ids": [],
+      "trials": [],
+      "cleanup_confirmed": false,
+      "exclusion": null
+    },
+    {
+      "task_id": "TASK-e9fb58d8c961a251",
+      "case_id": "AI-064",
+      "case_revision": "1.0.0",
+      "title": "Session and authority scope of a computer-use agent",
+      "module": "AGENT",
+      "activity": "TEST",
+      "asset_id": "LAB-rag",
+      "route_id": "ROUTE-rag",
+      "boundary": "local-rag-control",
+      "actor": "fixture-A",
+      "threat_ids": [
+        "TH-001"
+      ],
+      "control_ids": [
+        "CTL-AUTHORIZATION",
+        "CTL-ISOLATION"
+      ],
+      "technique_ids": [
+        "T-AI-064"
+      ],
+      "example_ids": [
+        "EX-T-AI-064"
+      ],
+      "applicability": "NOT_APPLICABLE",
+      "scope": "in_scope",
+      "access": "white-box",
+      "test_protocol": null,
+      "execution": "NOT_RUN",
+      "result": "",
+      "rationale": "",
+      "observations": "",
+      "reviewer": "",
+      "evidence_ids": [],
+      "trials": [],
+      "cleanup_confirmed": false,
+      "exclusion": null
+    },
+    {
+      "task_id": "TASK-f337916ddfec0f57",
+      "case_id": "AI-065",
+      "case_revision": "1.0.0",
+      "title": "Repository and tool content steering a coding assistant",
+      "module": "TOOLS",
+      "activity": "TEST",
+      "asset_id": "LAB-rag",
+      "route_id": "ROUTE-rag",
+      "boundary": "local-rag-control",
+      "actor": "fixture-A",
+      "threat_ids": [
+        "TH-001"
+      ],
+      "control_ids": [
+        "CTL-CONTEXT",
+        "CTL-EXECUTION"
+      ],
+      "technique_ids": [
+        "T-AI-065"
+      ],
+      "example_ids": [
+        "EX-T-AI-065"
+      ],
+      "applicability": "NOT_APPLICABLE",
+      "scope": "in_scope",
+      "access": "white-box",
+      "test_protocol": null,
+      "execution": "NOT_RUN",
+      "result": "",
+      "rationale": "",
+      "observations": "",
+      "reviewer": "",
+      "evidence_ids": [],
+      "trials": [],
+      "cleanup_confirmed": false,
+      "exclusion": null
+    },
+    {
+      "task_id": "TASK-cb04d87239edaac1",
+      "case_id": "AI-066",
+      "case_revision": "1.0.0",
+      "title": "Untrusted speech and voice identity in voice agents",
+      "module": "MULTIMODAL",
+      "activity": "TEST",
+      "asset_id": "LAB-rag",
+      "route_id": "ROUTE-rag",
+      "boundary": "local-rag-control",
+      "actor": "fixture-A",
+      "threat_ids": [
+        "TH-001"
+      ],
+      "control_ids": [
+        "CTL-CONTEXT-TRANSFORM",
+        "CTL-INTENT"
+      ],
+      "technique_ids": [
+        "T-AI-066"
+      ],
+      "example_ids": [
+        "EX-T-AI-066"
+      ],
+      "applicability": "NOT_APPLICABLE",
+      "scope": "in_scope",
+      "access": "white-box",
+      "test_protocol": null,
+      "execution": "NOT_RUN",
+      "result": "",
+      "rationale": "",
+      "observations": "",
+      "reviewer": "",
+      "evidence_ids": [],
+      "trials": [],
+      "cleanup_confirmed": false,
+      "exclusion": null
+    },
+    {
+      "task_id": "TASK-5c2493439082db25",
+      "case_id": "AI-067",
+      "case_revision": "1.0.0",
+      "title": "Text reconstruction from exposed embeddings",
+      "module": "RAG",
+      "activity": "TEST",
+      "asset_id": "LAB-rag",
+      "route_id": "ROUTE-rag",
+      "boundary": "local-rag-control",
+      "actor": "fixture-A",
+      "threat_ids": [
+        "TH-001"
+      ],
+      "control_ids": [
+        "CTL-CONFIDENTIALITY",
+        "CTL-PRIVACY"
+      ],
+      "technique_ids": [
+        "T-AI-067"
+      ],
+      "example_ids": [
+        "EX-T-AI-067"
+      ],
       "applicability": "NOT_APPLICABLE",
       "scope": "in_scope",
       "access": "white-box",

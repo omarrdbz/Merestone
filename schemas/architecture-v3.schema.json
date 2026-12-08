@@ -170,6 +170,22 @@
                   "unknown"
                 ]
               },
+              "coding_agent": {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "absent",
+                  "unknown"
+                ]
+              },
+              "computer_use": {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "absent",
+                  "unknown"
+                ]
+              },
               "conversation_storage": {
                 "type": "string",
                 "enum": [
@@ -203,6 +219,14 @@
                 ]
               },
               "effectful_operations": {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "absent",
+                  "unknown"
+                ]
+              },
+              "embeddings_access": {
                 "type": "string",
                 "enum": [
                   "present",
@@ -419,6 +443,14 @@
                 ]
               },
               "training": {
+                "type": "string",
+                "enum": [
+                  "present",
+                  "absent",
+                  "unknown"
+                ]
+              },
+              "voice_io": {
                 "type": "string",
                 "enum": [
                   "present",
@@ -454,6 +486,12 @@
               "code_execution": {
                 "type": "string"
               },
+              "coding_agent": {
+                "type": "string"
+              },
+              "computer_use": {
+                "type": "string"
+              },
               "conversation_storage": {
                 "type": "string"
               },
@@ -467,6 +505,9 @@
                 "type": "string"
               },
               "effectful_operations": {
+                "type": "string"
+              },
+              "embeddings_access": {
                 "type": "string"
               },
               "external_provider": {
@@ -548,6 +589,9 @@
                 "type": "string"
               },
               "training": {
+                "type": "string"
+              },
+              "voice_io": {
                 "type": "string"
               }
             },

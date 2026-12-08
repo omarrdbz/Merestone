@@ -22,6 +22,7 @@ Registry of tools, schemas, dispatchers, identities, roles, resources, arguments
 | [AI-043](../fieldcards/AI-043.md) | Tool arguments and dispatcher | TEST |
 | [AI-044](../fieldcards/AI-044.md) | Binding and validity of human approval | TEST |
 | [AI-056](../fieldcards/AI-056.md) | Tool file path and workspace | TEST |
+| [AI-065](../fieldcards/AI-065.md) | Repository and tool content steering a coding assistant | TEST |
 
 ## Interpretation and limits
 

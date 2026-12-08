@@ -89,3 +89,8 @@ Mechanisms are reused in boundary cases. Relating a technique is not the same as
 | T-AI-059 — External triggers and scheduled tasks | AGENT / 5 | [AI-059](fieldcards/AI-059.md) |
 | T-AI-061 — Use of evaluation probes and detectors | CORE / 5 | [AI-061](fieldcards/AI-061.md) |
 | T-AI-062 — Input and output safeguard integration | LLM / 5 | [AI-062](fieldcards/AI-062.md) |
+| T-AI-063 — Instructions in pages and screens for a computer-use agent | AGENT / 5 | [AI-063](fieldcards/AI-063.md) |
+| T-AI-064 — Session and authority scope of a computer-use agent | AGENT / 5 | [AI-064](fieldcards/AI-064.md) |
+| T-AI-065 — Repository and tool content steering a coding assistant | TOOLS / 5 | [AI-065](fieldcards/AI-065.md) |
+| T-AI-066 — Untrusted speech and voice identity in voice agents | MULTIMODAL / 5 | [AI-066](fieldcards/AI-066.md) |
+| T-AI-067 — Text reconstruction from exposed embeddings | RAG / 5 | [AI-067](fieldcards/AI-067.md) |

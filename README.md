@@ -6,7 +6,7 @@ A *merestone* was the stone that marked where one piece of land ended and the ne
 
 Modular assessment by architecture, asset, identity and boundary. It includes the method, technical fieldcards, examples, scenarios, planning and evidence validation. The entry point is the **[operational playbook](playbook/start.md)**.
 
-The library contains 75 cases (8 common design reviews, 6 configuration reviews and 61 from the AI catalog), 31 controls, 85 techniques, 129 example inputs and 6 scenarios. Every example and walkthrough is Merestone-original and self-contained; nothing external is required to run an assessment.
+The library contains 80 cases (8 common design reviews, 6 configuration reviews and 66 from the AI catalog), 31 controls, 90 techniques, 134 example inputs and 6 scenarios. Every example and walkthrough is Merestone-original and self-contained; nothing external is required to run an assessment.
 
 1. [Prepare architecture, scope and threats](playbook/architecture/inventory-and-threats.md).
 2. [Select modules and follow the method](playbook/start.md).
