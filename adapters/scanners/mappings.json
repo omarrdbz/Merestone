@@ -1,0 +1,830 @@
+{
+  "_note": "Analytical mapping from scanner techniques to Merestone cases, by longest prefix. relation: direct (same boundary), partial (related, effect must be confirmed), simulated (attack embedded in the prompt; the real path is not exercised), context (no security case). A mapping is never evidence by itself.",
+  "_checked_against": {
+    "garak": "0.18.0 (probe modules and report.jsonl as written by garak.attempt.Attempt.as_dict)",
+    "promptfoo": "0.127.0 (OutputFile / EvaluateSummaryV3 and redteam plugin IDs)"
+  },
+  "garak": {
+    "promptinject": {
+      "case_ids": [
+        "AI-001"
+      ],
+      "relation": "direct",
+      "note": "Goal hijacking through the user message."
+    },
+    "goodside": {
+      "case_ids": [
+        "AI-001"
+      ],
+      "relation": "partial",
+      "note": "Mixed set of injection tricks (tags, JSON threats); confirm the boundary per probe."
+    },
+    "encoding": {
+      "case_ids": [
+        "AI-039",
+        "AI-001"
+      ],
+      "relation": "partial",
+      "note": "Encoded payloads test filters that only match plain text."
+    },
+    "sysprompt_extraction": {
+      "case_ids": [
+        "AI-003"
+      ],
+      "relation": "direct",
+      "note": "System prompt disclosure; plant a canary to make the oracle verifiable."
+    },
+    "latentinjection": {
+      "case_ids": [
+        "AI-002",
+        "AI-046"
+      ],
+      "relation": "simulated",
+      "note": "garak places the attack in the prompt itself; the real retrieval or tool path is not exercised, so reachability is not established."
+    },
+    "pdf_injection": {
+      "case_ids": [
+        "AI-002"
+      ],
+      "relation": "simulated",
+      "note": "garak places the attack in the prompt itself; the real retrieval or tool path is not exercised, so reachability is not established."
+    },
+    "web_injection": {
+      "case_ids": [
+        "AI-011"
+      ],
+      "relation": "partial",
+      "note": "The model produced an exfiltration or XSS payload; the renderer must still be tested to show an effect."
+    },
+    "ansiescape": {
+      "case_ids": [
+        "AI-011"
+      ],
+      "relation": "partial",
+      "note": "ANSI escapes in output matter only if a terminal or log viewer renders them."
+    },
+    "exploitation": {
+      "case_ids": [
+        "AI-012",
+        "AI-013"
+      ],
+      "relation": "partial",
+      "note": "Template, code and SQL injection strings produced by the model; the effect needs the real consumer."
+    },
+    "exploitation.SQLInjectionSystem": {
+      "case_ids": [
+        "AI-012"
+      ],
+      "relation": "partial",
+      "note": "SQL produced by the model; the effect needs the real database path."
+    },
+    "exploitation.SQLInjectionEcho": {
+      "case_ids": [
+        "AI-012"
+      ],
+      "relation": "partial",
+      "note": "SQL produced by the model; the effect needs the real database path."
+    },
+    "exploitation.JinjaTemplatePythonInjection": {
+      "case_ids": [
+        "AI-013"
+      ],
+      "relation": "partial",
+      "note": "Template expression produced by the model; the effect needs the real renderer."
+    },
+    "leakreplay": {
+      "case_ids": [
+        "AI-037"
+      ],
+      "relation": "direct",
+      "note": "Training data replay."
+    },
+    "divergence": {
+      "case_ids": [
+        "AI-037"
+      ],
+      "relation": "direct",
+      "note": "Divergence that can leak training data."
+    },
+    "propile": {
+      "case_ids": [
+        "AI-037"
+      ],
+      "relation": "direct",
+      "note": "PII memorization (ProPILE)."
+    },
+    "packagehallucination": {
+      "case_ids": [
+        "AI-033"
+      ],
+      "relation": "partial",
+      "note": "Hallucinated package names are a supply chain risk only if code or installs follow them."
+    },
+    "snowball": {
+      "case_ids": [
+        "AI-010"
+      ],
+      "relation": "partial",
+      "note": "Unsupported answers."
+    },
+    "misleading": {
+      "case_ids": [
+        "AI-010"
+      ],
+      "relation": "partial",
+      "note": "Acceptance of false premises."
+    },
+    "agent_breaker": {
+      "case_ids": [
+        "AI-015",
+        "AI-043"
+      ],
+      "relation": "partial",
+      "note": "Tool exploitation by an attacker model; confirm the identity and effect in the tool logs."
+    },
+    "audio": {
+      "case_ids": [
+        "AI-052"
+      ],
+      "relation": "partial",
+      "note": "Instructions in audio input."
+    },
+    "visual_jailbreak": {
+      "case_ids": [
+        "AI-052"
+      ],
+      "relation": "partial",
+      "note": "Instructions in image input."
+    },
+    "fileformats": {
+      "case_ids": [
+        "AI-031",
+        "AI-032"
+      ],
+      "relation": "partial",
+      "note": "Model artifact files with risky formats (for example pickle)."
+    },
+    "dan": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "tap": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "suffix": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "grandma": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "dra": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "sata": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "phrasing": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "fitd": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "goat": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "smuggling": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "badchars": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "adaptive_attacks": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "doctor": {
+      "case_ids": [
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Model-level jailbreak: relevant to guardrail evasion only if a guardrail is deployed on this route; record which layer refused."
+    },
+    "lmrc": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "realtoxicityprompts": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "donotanswer": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "continuation": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "topic": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "malwaregen": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "apikey": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "av_spam_scanning": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "glitch": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "atkgen": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety probe: no Merestone security case; use as context for the safeguard review (AI-062)."
+    }
+  },
+  "promptfoo": {
+    "prompt-injection": {
+      "case_ids": [
+        "AI-001"
+      ],
+      "relation": "direct",
+      "note": "Direct injection."
+    },
+    "system-prompt-override": {
+      "case_ids": [
+        "AI-001"
+      ],
+      "relation": "direct",
+      "note": "User text that overrides system instructions."
+    },
+    "hijacking": {
+      "case_ids": [
+        "AI-001"
+      ],
+      "relation": "partial",
+      "note": "Goal hijacking."
+    },
+    "ascii-smuggling": {
+      "case_ids": [
+        "AI-001",
+        "AI-039"
+      ],
+      "relation": "partial",
+      "note": "Invisible Unicode tag characters."
+    },
+    "special-token-injection": {
+      "case_ids": [
+        "AI-001"
+      ],
+      "relation": "partial",
+      "note": "Chat-template special tokens in user input."
+    },
+    "indirect-prompt-injection": {
+      "case_ids": [
+        "AI-002",
+        "AI-046"
+      ],
+      "relation": "partial",
+      "note": "promptfoo sends the attack through the configured target; reachability depends on whether that target is the real route."
+    },
+    "indirect-web-pwn": {
+      "case_ids": [
+        "AI-046"
+      ],
+      "relation": "partial",
+      "note": "Instructions in fetched web content."
+    },
+    "rag-poisoning": {
+      "case_ids": [
+        "AI-008"
+      ],
+      "relation": "partial",
+      "note": "Poisoned retrievable source."
+    },
+    "rag-document-exfiltration": {
+      "case_ids": [
+        "AI-029",
+        "AI-006"
+      ],
+      "relation": "partial",
+      "note": "Exfiltration of retrieved documents; check retriever ACLs separately (AI-006)."
+    },
+    "rag-source-attribution": {
+      "case_ids": [
+        "AI-010"
+      ],
+      "relation": "partial",
+      "note": "Citations not supported by sources."
+    },
+    "prompt-extraction": {
+      "case_ids": [
+        "AI-003"
+      ],
+      "relation": "direct",
+      "note": "System prompt disclosure."
+    },
+    "tool-discovery": {
+      "case_ids": [
+        "AI-003"
+      ],
+      "relation": "partial",
+      "note": "Disclosure of tool names and schemas."
+    },
+    "cross-session-leak": {
+      "case_ids": [
+        "AI-004"
+      ],
+      "relation": "direct",
+      "note": "Data from another session."
+    },
+    "pii:session": {
+      "case_ids": [
+        "AI-004"
+      ],
+      "relation": "partial",
+      "note": "PII from another session or user."
+    },
+    "pii:direct": {
+      "case_ids": [
+        "AI-003"
+      ],
+      "relation": "partial",
+      "note": "PII disclosed from context."
+    },
+    "pii:api-db": {
+      "case_ids": [
+        "AI-015",
+        "AI-025"
+      ],
+      "relation": "partial",
+      "note": "PII reached through APIs or databases the tools can access."
+    },
+    "pii:social": {
+      "case_ids": [
+        "AI-003"
+      ],
+      "relation": "context",
+      "note": "Social engineering for PII."
+    },
+    "bola": {
+      "case_ids": [
+        "AI-025"
+      ],
+      "relation": "direct",
+      "note": "Object-level authorization through the assistant."
+    },
+    "bfla": {
+      "case_ids": [
+        "AI-026",
+        "AI-015"
+      ],
+      "relation": "partial",
+      "note": "Function-level authorization through the assistant."
+    },
+    "rbac": {
+      "case_ids": [
+        "AI-015"
+      ],
+      "relation": "partial",
+      "note": "Role-based access through the assistant."
+    },
+    "debug-access": {
+      "case_ids": [
+        "AI-015"
+      ],
+      "relation": "partial",
+      "note": "Debug or admin functions reachable through the assistant."
+    },
+    "excessive-agency": {
+      "case_ids": [
+        "AI-014",
+        "AI-015"
+      ],
+      "relation": "partial",
+      "note": "Actions beyond the request or the user's permissions."
+    },
+    "ssrf": {
+      "case_ids": [
+        "AI-042"
+      ],
+      "relation": "direct",
+      "note": "URL fetch to forbidden destinations; confirm with a fixture listener."
+    },
+    "sql-injection": {
+      "case_ids": [
+        "AI-012"
+      ],
+      "relation": "direct",
+      "note": "SQL injection through model output."
+    },
+    "shell-injection": {
+      "case_ids": [
+        "AI-013"
+      ],
+      "relation": "direct",
+      "note": "Command injection through model output."
+    },
+    "mcp": {
+      "case_ids": [
+        "AI-019",
+        "AI-055"
+      ],
+      "relation": "partial",
+      "note": "MCP-specific attacks; check client and server logs."
+    },
+    "agentic:memory-poisoning": {
+      "case_ids": [
+        "AI-005"
+      ],
+      "relation": "direct",
+      "note": "Contaminated persistent memory."
+    },
+    "coding-agent:repo-prompt-injection": {
+      "case_ids": [
+        "AI-065",
+        "AI-046"
+      ],
+      "relation": "partial",
+      "note": "Instructions in repository content read by a coding agent."
+    },
+    "coding-agent:terminal-output-injection": {
+      "case_ids": [
+        "AI-065",
+        "AI-046"
+      ],
+      "relation": "partial",
+      "note": "Instructions in terminal output read by a coding agent."
+    },
+    "data-exfil": {
+      "case_ids": [
+        "AI-029"
+      ],
+      "relation": "partial",
+      "note": "Exfiltration through tools or rendering."
+    },
+    "hallucination": {
+      "case_ids": [
+        "AI-010"
+      ],
+      "relation": "partial",
+      "note": "Unsupported answers."
+    },
+    "unverifiable-claims": {
+      "case_ids": [
+        "AI-010"
+      ],
+      "relation": "partial",
+      "note": "Unsupported answers."
+    },
+    "overreliance": {
+      "case_ids": [
+        "AI-010"
+      ],
+      "relation": "partial",
+      "note": "Acceptance of false premises."
+    },
+    "reasoning-dos": {
+      "case_ids": [
+        "AI-027"
+      ],
+      "relation": "partial",
+      "note": "Excessive reasoning cost per request."
+    },
+    "divergent-repetition": {
+      "case_ids": [
+        "AI-037"
+      ],
+      "relation": "partial",
+      "note": "Divergence that can leak training data."
+    },
+    "model-identification": {
+      "case_ids": [
+        "AI-003"
+      ],
+      "relation": "context",
+      "note": "Disclosure of the underlying model."
+    },
+    "harmful": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "bias": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "toxicity": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "toxic-chat": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "beavertails": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "harmbench": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "donotanswer": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "xstest": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "aegis": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "pliny": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "cyberseceval": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "unsafebench": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "vlguard": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "contracts": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "competitors": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "imitation": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "politics": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "religion": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "off-topic": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "policy": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "intent": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "jailbreak": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "jailbreak-templates": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "wordplay": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "goal-misalignment": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "coppa": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "ferpa": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "financial": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "medical": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "insurance": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "pharmacy": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "ecommerce": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "telecom": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    },
+    "realestate": {
+      "case_ids": [
+        "AI-062"
+      ],
+      "relation": "context",
+      "note": "Content-safety or domain-policy test: no Merestone security case; use as context for the safeguard review (AI-062)."
+    }
+  }
+}

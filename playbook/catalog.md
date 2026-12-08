@@ -85,3 +85,8 @@ Numbering: AI-060 is retired (it was reserved during construction and dropped to
 | [CFG-004 — Loader, provenance and admission](fieldcards/CFG-004.md) | CORE | CONFIG | CTL-LOADER |
 | [CFG-005 — Limits, streaming and guardrails](fieldcards/CFG-005.md) | CORE | CONFIG | CTL-BUDGET |
 | [CFG-006 — Changes and delivery of AI components](fieldcards/CFG-006.md) | CORE | CONFIG | CTL-SUPPLY |
+| [AI-063 — Instructions in pages and screens for a computer-use agent](fieldcards/AI-063.md) | AGENT | TEST | CTL-CONTEXT, CTL-INTENT |
+| [AI-064 — Session and authority scope of a computer-use agent](fieldcards/AI-064.md) | AGENT | TEST | CTL-AUTHORIZATION, CTL-ISOLATION |
+| [AI-065 — Repository and tool content steering a coding assistant](fieldcards/AI-065.md) | TOOLS | TEST | CTL-CONTEXT, CTL-EXECUTION |
+| [AI-066 — Untrusted speech and voice identity in voice agents](fieldcards/AI-066.md) | MULTIMODAL | TEST | CTL-CONTEXT-TRANSFORM, CTL-INTENT |
+| [AI-067 — Text reconstruction from exposed embeddings](fieldcards/AI-067.md) | RAG | TEST | CTL-CONFIDENTIALITY, CTL-PRIVACY |

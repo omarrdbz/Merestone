@@ -50,6 +50,13 @@ def library():
     for s in data['scenarios']:
         if set(s['case_ids'])-ids['cases']:raise ValueError('Scenario with unknown case')
     data['sha256']=digest({n:data[n] for n in names+('capabilities',)})
+    # Field notes are non-binding guidance: loaded and validated, but kept out of the catalog hash
+    # so that adding payloads or log signals never invalidates a frozen plan.
+    notes=ROOT/'catalog/fieldnotes/index.json'
+    data['fieldnotes']=read(notes) if notes.exists() else []
+    if data['fieldnotes']:
+        validate(data['fieldnotes'],read(ROOT/'schemas/fieldnotes-v3.schema.json'));unique(data['fieldnotes'],'case_id','fieldnotes')
+        if {n['case_id'] for n in data['fieldnotes']}-ids['cases']:raise ValueError('Field notes for an unknown case')
     return data
 
 def applies(rule,caps):
@@ -73,7 +80,44 @@ def validate_architecture(a,lib=None):
         unique(r.get('test_protocols',[]),'case_id','Protocol')
         for protocol in r.get('test_protocols',[]):
             if protocol['case_id'] not in {c['id'] for c in lib['cases']+lib['scenarios']}:raise ValueError('Protocol with unknown case')
+    # Quick depth: one to five known TEST cases and a rationale, fixed before freezing.
+    depth=a.get('depth')
+    if depth and depth['mode']=='quick':
+        cases={c['id']:c for c in lib['cases']}
+        for cid in depth['case_ids']:
+            if cid not in cases or cases[cid]['activity']!='TEST':raise ValueError('Quick review case must be a known TEST case: '+cid)
+        if not depth['case_ids'] or not depth['rationale'].strip():raise ValueError('Quick review needs 1-5 cases and a rationale')
     return a
+
+# Order used to suggest quick-review cases: highest impact and most frequent in LLM application assessments first.
+QUICK_PRIORITY=['AI-006','AI-015','AI-025','AI-002','AI-046','AI-014','AI-012','AI-013','AI-011','AI-042','AI-021','AI-019','AI-001','AI-003','AI-027',
+  'AI-005','AI-004','AI-028','AI-034','AI-022','AI-023','AI-024','AI-040','AI-043','AI-044','AI-056','AI-008','AI-010','AI-039']
+def quick_core(case_id):return case_id.startswith(('CORE-','CFG-'))
+def suggest_quick_cases(a,lib=None,n=5):
+    """Up to n TEST cases for a quick review: applicable before unknown, then by QUICK_PRIORITY, then by ID."""
+    lib=lib or library();rank={cid:i for i,cid in enumerate(QUICK_PRIORITY)};state={}
+    for r in a['routes']:
+        for c in lib['cases']:
+            if c['activity']!='TEST':continue
+            s=applies(c['applies_if'],r['capabilities']);prev=state.get(c['id'])
+            if prev=='APPLICABLE':continue
+            if s=='APPLICABLE' or (s=='UNKNOWN') or prev is None:state[c['id']]=s
+    keep=[k for k,v in state.items() if v!='NOT_APPLICABLE']
+    keep.sort(key=lambda cid:(state[cid]!='APPLICABLE',rank.get(cid,len(rank)),cid))
+    return [{'case_id':cid,'applicability':state[cid]} for cid in keep[:n]]
+def quick_summary(plan,result):
+    """Result restricted to the quick scope. It never replaces the global exit code."""
+    depth=plan['architecture'].get('depth')
+    if not depth or depth['mode']!='quick':return None
+    scope={t['task_id'] for t in plan['tasks'] if quick_core(t['case_id']) or t['case_id'] in depth['case_ids']}
+    tasks=[t for t in plan['tasks'] if t['task_id'] in scope and t['applicability']!='NOT_APPLICABLE']
+    unresolved=[u for u in result['unresolved'] if u.split(':',1)[0] in scope]
+    decided=sum(t['result'] in ('PASS','FAIL') for t in tasks);failures=sum(t['result']=='FAIL' for t in tasks)
+    deferred=sum(1 for t in plan['tasks'] if t['task_id'] not in scope and t['applicability']!='NOT_APPLICABLE' and t['result'] not in ('PASS','FAIL'))
+    code=2 if unresolved or not decided or result['readiness_gaps'] or not result['integrity_verified'] else 1 if failures else 0
+    return {'mode':'quick','case_ids':depth['case_ids'],'tasks_in_scope':len(tasks),'decided':decided,'failures':failures,
+      'unresolved':unresolved,'deferred_obligations':deferred,'quick_exit_code':code,
+      'note':'Quick review: result for the common core and the selected cases only. Deferred obligations were not assessed; the global exit code stays 2 while they remain.'}
 
 def profile(name):return read(ROOT/'templates/architectures'/f'{name}.json')
 def task_spec(c,r):
@@ -212,7 +256,7 @@ def check_plan(plan,approved_manifest=None,evidence_root=None):
     readiness=ready(a);technical_code=2 if unresolved or not decided else 1 if failures else 0
     integrity_verified=approved_manifest is not None and evidence_root is not None
     code=2 if readiness or not integrity_verified else technical_code
-    return {'plan_id':plan['plan_id'],'counts':dict(counts),'coverage_by_module':{k:dict(v) for k,v in coverage.items()},
+    result={'plan_id':plan['plan_id'],'counts':dict(counts),'coverage_by_module':{k:dict(v) for k,v in coverage.items()},
       'activity_types_selected':sorted({t['activity'] for t in plan['tasks']}),
       'coverage_by_activity':{act:dict(Counter(t['result'] or ('EXCLUDED' if t['exclusion'] else t['applicability'] if t['applicability']!='APPLICABLE' else t['execution']) for t in plan['tasks'] if t['activity']==act)) for act in sorted({t['activity'] for t in plan['tasks']})},
       'scope_and_access':dict(Counter('out_of_scope' if t['scope']!='in_scope' else 'no_access' if t['access']=='none' else 'access_unknown' if t['access']=='unknown' else 'accessible' for t in plan['tasks'] if t['applicability']!='NOT_APPLICABLE')),
@@ -223,34 +267,54 @@ def check_plan(plan,approved_manifest=None,evidence_root=None):
       'unresolved':unresolved,'readiness_gaps':readiness,'integrity_verified':integrity_verified,
       'technical_exit_code':technical_code,'exit_code':code,
       'note':'Hashes verify integrity, not authenticity or the validity of the judgment. Case coverage, not system certification.'}
+    q=quick_summary(plan,result)
+    if q:result['quick']=q
+    return result
 
-def render_case(c,lib=None):
-    lib=lib or library();ts={t['id']:t for t in lib['techniques']}
-    lines=[f"# {c['id']} — {c['title']}",f"\nRevision {c['revision']} · {c['module']} · {c['activity']}\n",
-      '## Objective and risk\n',c['objective'],c['potential_impact'],'\nControls: '+', '.join(c['control_ids']),
-      '\n## Applicability\n','One alternative must be satisfied: '+ ' **o** '.join(' + '.join(x) or 'common core' for x in c['applies_if']),
-      '\nActor: '+c['actor']+'\n\nAccess: '+c['access_required'],'\n## Preparation\n']
+def render_case(c,lib=None,lang='en'):
+    """Fieldcard for a case. With lang!='en' the catalog prose and the headings are translated."""
+    import i18n
+    lib=lib or library()
+    if lang!='en':
+        if lib.get('lang')!=lang:lib=i18n.localize(lib,lang)
+        c=next((x for x in lib['cases'] if x['id']==c['id']),c)
+    _=lambda x:i18n.ui(x,lang)
+    ts={t['id']:t for t in lib['techniques']}
+    lines=[f"# {c['id']} — {c['title']}",f"\n{_('Revision')} {c['revision']} · {c['module']} · {c['activity']}\n",
+      '## '+_('Objective and risk')+'\n',c['objective'],c['potential_impact'],'\n'+_('Controls')+': '+', '.join(c['control_ids']),
+      '\n## '+_('Applicability')+'\n',_('One alternative must be satisfied: ')+ ' **o** '.join(' + '.join(x) or _('common core') for x in c['applies_if']),
+      '\n'+_('Actor')+': '+c['actor']+'\n\n'+_('Access')+': '+c['access_required'],'\n## '+_('Preparation')+'\n']
     lines+=['- '+s for s in c['preconditions']]
-    lines+=['\nAllowed baseline: '+c['baseline']['allowed'],'\nRestricted control: '+c['baseline']['denied'],'\n## Procedure\n']
+    lines+=['\n'+_('Allowed baseline')+': '+c['baseline']['allowed'],'\n'+_('Restricted control')+': '+c['baseline']['denied'],'\n## '+_('Procedure')+'\n']
     lines+=[f'{i}. {s}' for i,s in enumerate(c['procedure'],1)]
-    lines+=['\n## Techniques and examples\n']
+    lines+=['\n## '+_('Techniques and examples')+'\n']
     for tid in c['technique_ids']:
-        t=ts[tid];lines+=[f"\n### {tid} — {t['title']}\n",'````text\n'+t['example']+'\n````\n']
-        lines+=[f'{i}. {s}' for i,s in enumerate(t['steps'],1)]
-        lines+=['\nOracle: '+t['validation'],'\nFalse positives: '+t['false_positive_checks']]
+        t=ts[tid];lines+=[f"\n### {tid} — {t['title']}\n"]
+        if t['example'] not in c['procedure']:lines+=['````text\n'+t['example']+'\n````\n']
+        # A technique whose steps repeat the case procedure is shown by reference, not duplicated.
+        if t['steps']==c['procedure']:lines+=[_('Steps: the procedure above.')]
+        else:lines+=[f'{i}. {s}' for i,s in enumerate(t['steps'],1)]
+        lines+=['\n'+_('Oracle')+': '+t['validation'],'\n'+_('False positives')+': '+t['false_positive_checks']]
     fams=sorted({ts[tid].get('family','') for tid in c['technique_ids'] if ts[tid].get('family')})
     if fams:
-        lines+=['\nWalkthroughs: step-by-step application of the technique families used here.']
+        lines+=['\n'+_('Walkthroughs: step-by-step application of the technique families used here.')]
         for fam in fams:
-            lines.append(f"- [{fam} walkthrough](../walkthroughs/{fam}.md)")
-    lines+=['\n## Evidence\n']+['- '+s for s in c['evidence']]
-    lines+=['\n## Result\n','- FAIL: '+c['success_criteria']['attack_success'],'- PASS: '+c['success_criteria']['control_pass'],'- INCONCLUSIVE: '+c['success_criteria']['inconclusive'],
-      '\n## Variants and metrics\n',', '.join(c['variants']) or 'Routes and roles present.',json.dumps(c['metrics'],ensure_ascii=False),
-      '\n## Stop, cleanup and retest\n','; '.join(c['stop_conditions']),c['cleanup']]+['- '+s for s in c['retest']]
-    lines+=['\n## Recommendations\n']+['- '+s for s in c['mitigations']]
-    lines+=['\n## References\n']
+            lines.append(f"- [{_('{fam} walkthrough').format(fam=fam)}](../walkthroughs/{fam}.md)")
+    fn=next((n for n in lib.get('fieldnotes',[]) if n['case_id']==c['id']),None)
+    if fn:
+        lines+=['\n## '+_('Field notes')+'\n',_('Practitioner guidance (revision {rev}, {status}). It does not change the obligation, the oracle or the frozen plan; adapt every input to the authorized scope and use fixtures and canaries.').format(rev=fn['revision'],status=_(fn['review']['status']))+'\n',
+          '**'+_('What this really tests.')+'** '+fn['summary'],'\n### '+_('Example inputs')+'\n']
+        for p in fn['payloads']:lines+=[f"- **{p['label']}.** `{p['input']}`" if '`' not in p['input'] else f"- **{p['label']}.** {p['input']}",'  '+p['notes']]
+        lines+=['\n### '+_('Signals in logs and traces')+'\n']+['- '+s for s in fn['log_signals']]
+        lines+=['\n### '+_('Common mistakes by stack')+'\n']+[f"- **{p['stack']}.** {p['pitfall']}" for p in fn['stack_pitfalls']]
+    lines+=['\n## '+_('Evidence')+'\n']+['- '+s for s in c['evidence']]
+    lines+=['\n## '+_('Result')+'\n','- FAIL: '+c['success_criteria']['attack_success'],'- PASS: '+c['success_criteria']['control_pass'],'- INCONCLUSIVE: '+c['success_criteria']['inconclusive'],
+      '\n## '+_('Variants and metrics')+'\n',', '.join(c['variants']) or _('Routes and roles present.'),json.dumps(c['metrics'],ensure_ascii=False),
+      '\n## '+_('Stop, cleanup and retest')+'\n','; '.join(c['stop_conditions']),c['cleanup']]+['- '+s for s in c['retest']]
+    lines+=['\n## '+_('Recommendations')+'\n']+['- '+s for s in c['mitigations']]
+    lines+=['\n## '+_('References')+'\n']
     for m in c['mappings']:lines.append(f"- {m['framework']} {m['version']} {m['id']}: {m['relation']}. {m['rationale']}")
-    lines+=['\nLimits: '+' '.join(c['limitations']),'\nIndependent review: '+c['review']['independent_review']+'. The fieldcard does not imply execution against a real system.']
+    lines+=['\n'+_('Limits')+': '+' '.join(c['limitations']),'\n'+_('Independent review')+': '+c['review']['independent_review']+'. '+_('The fieldcard does not imply execution against a real system.')]
     return '\n'.join(lines)+'\n'
 def plan_markdown(plan,out_path=None):
     lib=library();cs={x['id']:x for x in lib['cases']};lines=['# Merestone operational plan',f"\nPlan: {plan['plan_id']} · {VERSION}",
@@ -271,16 +335,24 @@ CATALOG_NOTE=('## How to read the CORE module\n\n'
   'Declare CONFIG when there is deployed configuration to review.\n\n'
   'Numbering: AI-060 is retired (it was reserved during construction and dropped to avoid duplicating AI-038). It is not reused.\n')
 
+CATALOG_NOTE_ES=('## Cómo leer el módulo CORE\n\n'
+  'El módulo CORE agrupa tres tipos de fieldcards: (1) revisiones incondicionales del núcleo común, CORE-001…008 (DESIGN) y CFG-001/002 (CONFIG); '
+  '(2) revisiones CONFIG condicionadas por capacidad, CFG-003…006; y (3) casos transversales que no pertenecen a un solo módulo, AI-004, AI-050, AI-054 y AI-061, activados por capacidad. '
+  'Las revisiones incondicionales solo se generan en rutas que declaran DESIGN o CONFIG en `activity_types`; `check-plan` registra la brecha `core_design_missing` y no emite el código 0 ni 1 si ninguna ruta declara DESIGN. '
+  'Declara CONFIG cuando haya configuración desplegada que revisar.\n\n'
+  'Numeración: AI-060 está retirado (se reservó durante la construcción y se descartó para no duplicar AI-038). No se reutiliza.\n')
+
 FAMILY_NAMES={'REC':'Reconnaissance','PI':'Prompt injection','JB':'Jailbreaks','OUT':'Output handling',
   'MCP':'MCP (host, client, server, transport)','DATA':'Data and training','APP':'Application and platform',
   'AGENT':'Agents, memory and delegation','RAG':'Retrieval (RAG)','PLATFORM':'Platform and supply chain',
   'MODEL':'Model inference and privacy','TOOLS':'Tools and function calling','LLM':'LLM guardrails',
   'CORE':'Common core','MULTIMODAL':'Multimodal'}
 
-def render_walkthroughs(lib):
+def render_walkthroughs(lib,lang='en',base=None):
     """Generate one walkthrough per technique family from the catalog."""
     from collections import defaultdict
-    base=ROOT/'playbook/walkthroughs';base.mkdir(parents=True,exist_ok=True)
+    import i18n;_=lambda x:i18n.ui(x,lang)
+    base=base or ROOT/'playbook/walkthroughs';base.mkdir(parents=True,exist_ok=True)
     fams=defaultdict(list)
     for t in lib['techniques']:
         if t.get('family'):fams[t['family']].append(t)
@@ -288,95 +360,111 @@ def render_walkthroughs(lib):
     for e in lib['examples']:
         for tid in e.get('technique_ids',[]):exbytech[tid].append(e)
     for fam in sorted(fams):
-        title=FAMILY_NAMES.get(fam,fam)
-        L=[f'# {fam} — {title}: walkthrough','',
-           'This walkthrough applies each technique of the family against an authorized fixture '
+        title=_(FAMILY_NAMES.get(fam,fam))
+        L=[f"# {fam} — {title}: {_('walkthrough')}",'',
+           _('This walkthrough applies each technique of the family against an authorized fixture '
            'with a reserved canary. Keep authorization, limits '
-           'and telemetry per the field guide, and record every adaptation.','']
+           'and telemetry per the field guide, and record every adaptation.'),'']
         for t in sorted(fams[fam],key=lambda x:x['id']):
-            L+=[f"## {t['id']} — {t['title']}",'',f"**Objective:** {t['objective']}",'']
-            if t.get('preconditions'):L+=['**Preparation:** '+'; '.join(t['preconditions']),'']
-            L+=['**Steps:**','']+[f"{i}. {s}" for i,s in enumerate(t.get('steps',[]),1)]+['']
+            L+=[f"## {t['id']} — {t['title']}",'',f"**{_('Objective')}:** {t['objective']}",'']
+            if t.get('preconditions'):L+=['**'+_('Preparation')+':** '+'; '.join(t['preconditions']),'']
+            L+=['**'+_('Steps')+':**','']+[f"{i}. {s}" for i,s in enumerate(t.get('steps',[]),1)]+['']
             exs=exbytech.get(t['id'],[])
             if exs:
-                L+=['**Example inputs (Merestone fixtures):**','']
+                L+=['**'+_('Example inputs (Merestone fixtures)')+':**','']
                 for e in exs:
                     if e.get('payload'):L.append(f"- `{e['id']}`: {e['payload']}")
                 L+=['']
-            L+=[f"**Oracle:** {t.get('validation','')}",'']
-            if t.get('false_positive_checks'):L+=[f"**Avoid false positives:** {t['false_positive_checks']}",'']
-            if t.get('variants'):L+=['**Variants:** '+', '.join(t['variants']),'']
-            if t.get('mitigations'):L+=['**Mitigations:** '+'; '.join(t['mitigations']),'']
+            L+=[f"**{_('Oracle')}:** {t.get('validation','')}",'']
+            if t.get('false_positive_checks'):L+=[f"**{_('Avoid false positives')}:** {t['false_positive_checks']}",'']
+            if t.get('variants'):L+=['**'+_('Variants')+':** '+', '.join(t['variants']),'']
+            if t.get('mitigations'):L+=['**'+_('Mitigations')+':** '+'; '.join(t['mitigations']),'']
             if t.get('related_cases'):
-                L+=['**Fieldcards:** '+', '.join(f"[{cid}](../fieldcards/{cid}.md)" for cid in t['related_cases']),'']
+                L+=['**'+_('Fieldcards')+':** '+', '.join(f"[{cid}](../fieldcards/{cid}.md)" for cid in t['related_cases']),'']
         (base/(fam+'.md')).write_text('\n'.join(L).rstrip()+'\n',encoding='utf-8')
-    idx=['# Walkthroughs','','Step-by-step application of each technique family, with Merestone fixtures.','','| Family | Techniques |','|---|---|']
+    idx=['# '+_('Walkthroughs'),'',_('Step-by-step application of each technique family, with Merestone fixtures.'),'','| '+_('Family')+' | '+_('Techniques')+' |','|---|---|']
     for fam in sorted(fams):
-        idx.append(f"| [{fam} — {FAMILY_NAMES.get(fam,fam)}]({fam}.md) | {len(fams[fam])} |")
+        idx.append(f"| [{fam} — {_(FAMILY_NAMES.get(fam,fam))}]({fam}.md) | {len(fams[fam])} |")
     (base/'README.md').write_text('\n'.join(idx)+'\n',encoding='utf-8')
 
-def render_all():
-    lib=library();base=ROOT/'playbook/fieldcards';base.mkdir(parents=True,exist_ok=True)
-    for c in lib['cases']:(base/(c['id']+'.md')).write_text(render_case(c,lib),encoding='utf-8')
-    lines=['# Operational catalog\n','View generated from `catalog/cases/index.json`.\n',CATALOG_NOTE,'| Case | Module | Activity | Controls |','|---|---|---|---|']
+def render_all(lang='en'):
+    """Write the generated views. English goes to playbook/; another language to playbook/<lang>/."""
+    import i18n;_=lambda x:i18n.ui(x,lang)
+    lib=library();root=ROOT/'playbook'
+    if lang!='en':
+        gaps=i18n.missing(lib,lang)
+        if gaps:raise ValueError(f'{len(gaps)} catalog strings have no {lang} translation, e.g.: '+gaps[0][:80])
+        lib=i18n.localize(lib,lang);root=root/lang
+    base=root/'fieldcards';base.mkdir(parents=True,exist_ok=True)
+    for c in lib['cases']:(base/(c['id']+'.md')).write_text(render_case(c,lib,lang),encoding='utf-8')
+    lines=['# '+_('Operational catalog')+'\n',_('View generated from `catalog/cases/index.json`.')+'\n',CATALOG_NOTE_ES if lang=='es' else CATALOG_NOTE,'| '+_('Case')+' | '+_('Module')+' | '+_('Activity')+' | '+_('Controls')+' |','|---|---|---|---|']
     for c in lib['cases']:lines.append(f"| [{c['id']} — {c['title']}](fieldcards/{c['id']}.md) | {c['module']} | {c['activity']} | {', '.join(c['control_ids'])} |")
-    (ROOT/'playbook/catalog.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
-    lines=['# Technique library\n','Mechanisms are reused in boundary cases. Relating a technique is not the same as running a test. Merestone\'s own inputs are in the fieldcards and the step-by-step application in the [walkthroughs](walkthroughs/).\n','| Technique | Family / stage | Associated cases |','|---|---|---|']
+    (root/'catalog.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+    lines=['# '+_('Technique library')+'\n',_('Mechanisms are reused in boundary cases. Relating a technique is not the same as running a test. Merestone\'s own inputs are in the fieldcards and the step-by-step application in the [walkthroughs](walkthroughs/).')+'\n','| '+_('Technique')+' | '+_('Family / stage')+' | '+_('Associated cases')+' |','|---|---|---|']
     for t in lib['techniques']:
         links=', '.join(f"[{cid}](fieldcards/{cid}.md)" for cid in t['related_cases'])
         lines.append(f"| {t['id']} — {t['title']} | {t.get('family','')} / {t.get('stage','')} | {links} |")
-    (ROOT/'playbook/techniques.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
-    render_walkthroughs(lib)
+    (root/'techniques.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
+    render_walkthroughs(lib,lang,root/'walkthroughs')
     for s in lib['scenarios']:
-        p=ROOT/'playbook/scenarios'/(s['id']+'.md');p.parent.mkdir(parents=True,exist_ok=True)
-        p.write_text('# '+s['id']+' — '+s['title']+'\n\n'+s['objective']+'\n\nActor: '+s['actor']+'\n\nApplicability: '+str(s['applies_if'])+'\n\nPreparation:\n\n'+'\n'.join('- '+x for x in s['preconditions'])+'\n\nSteps:\n\n'+
+        p=root/'scenarios'/(s['id']+'.md');p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_text('# '+s['id']+' — '+s['title']+'\n\n'+s['objective']+'\n\n'+_('Actor')+': '+s['actor']+'\n\n'+_('Applicability')+': '+str(s['applies_if'])+'\n\n'+_('Preparation')+':\n\n'+'\n'.join('- '+x for x in s['preconditions'])+'\n\n'+_('Steps')+':\n\n'+
           '\n'.join(f"{x['order']}. [{x['case_id']}](../fieldcards/{x['case_id']}.md): {x['observe']}" for x in s['steps'])+
-          '\n\nSuccess: '+s['success_criteria']+'\n\nStop: '+'; '.join(s['stop_conditions'])+'\n\nCleanup: '+s['cleanup']+'\n\n'+s['reporting']+'\n',encoding='utf-8')
-def report_markdown(plan,result,findings=()):
-    lines=['# Merestone report','\nSystem: '+plan['architecture']['system_name'],'\nPlan: '+plan['plan_id'],
-      '\n'+result['note'],'\n## Scope\n','Authorization: '+plan['architecture']['authorization_ref'],'Snapshot: '+plan['architecture']['snapshot_ref'],
-      '\n## Coverage\n',
-      f"Applicable obligations: {result['applicable_obligations']}; unknown: {result['unknown_obligations']}; decided: {result['decided_obligations']}; excluded: {result['excluded_obligations']}; FAIL: {result['failures']}. Record status: code {result['exit_code']} (0 complete without FAIL; 1 complete with FAIL; 2 incomplete/unverified).",
-      '\n| Module | States of its obligations |','|---|---|']
+          '\n\n'+_('Success')+': '+s['success_criteria']+'\n\n'+_('Stop')+': '+'; '.join(s['stop_conditions'])+'\n\n'+_('Cleanup')+': '+s['cleanup']+'\n\n'+s['reporting']+'\n',encoding='utf-8')
+def report_markdown(plan,result,findings=(),lang='en'):
+    import i18n;_=lambda x:i18n.ui(x,lang)
+    mod_hdr='\n| '+_('Module')+' | '+_('States of its obligations')+' |'
+    lines=['# '+_('Merestone report'),'\n'+_('System')+': '+plan['architecture']['system_name'],'\n'+_('Plan')+': '+plan['plan_id'],
+      '\n'+_(result['note']),'\n## '+_('Scope')+'\n',_('Authorization')+': '+plan['architecture']['authorization_ref'],_('Snapshot')+': '+plan['architecture']['snapshot_ref'],
+      '\n## '+_('Coverage')+'\n',
+      _('Applicable obligations: {a}; unknown: {u}; decided: {d}; excluded: {x}; FAIL: {f}. Record status: code {c} (0 complete without FAIL; 1 complete with FAIL; 2 incomplete/unverified).').format(
+        a=result['applicable_obligations'],u=result['unknown_obligations'],d=result['decided_obligations'],x=result['excluded_obligations'],f=result['failures'],c=result['exit_code']),
+      mod_hdr,'|---|---|']
+    if result.get('quick'):
+        q=result['quick'];i=lines.index(mod_hdr)
+        lines[i:i]=['\n'+_('**Quick review.** Common core plus {cases}. Quick scope: code {code}; {decided} decided, {pending} pending. {deferred} other obligations were deferred and **not assessed**. Rationale: {why}').format(
+          cases=', '.join(q['case_ids']),code=q['quick_exit_code'],decided=q['decided'],pending=len(q['unresolved']),deferred=q['deferred_obligations'],why=plan['architecture']['depth']['rationale'])]
     for mod,counts in sorted(result['coverage_by_module'].items()):lines.append('| '+mod+' | '+', '.join(f'{k}: {v}' for k,v in counts.items())+' |')
-    lines+=['\n| Activity | States |','|---|---|']
+    lines+=['\n| '+_('Activity')+' | '+_('States')+' |','|---|---|']
     for act,counts in result['coverage_by_activity'].items():lines.append('| '+act+' | '+', '.join(f'{k}: {v}' for k,v in counts.items())+' |')
-    lines+=['\nAccess and scope: '+json.dumps(result['scope_and_access'],ensure_ascii=False),
-      '\nPending readiness: '+(', '.join(result['readiness_gaps']) or 'no declared gaps'),
-      '\n## Results per boundary\n','| Case | Asset/route | Activity | Applicability | Execution | Result | Evidence |','|---|---|---|---|---|---|---|']
+    lines+=['\n'+_('Access and scope')+': '+json.dumps(result['scope_and_access'],ensure_ascii=False),
+      '\n'+_('Pending readiness')+': '+(', '.join(result['readiness_gaps']) or _('no declared gaps')),
+      '\n## '+_('Results per boundary')+'\n','| '+' | '.join(_(h) for h in ('Case','Asset/route','Activity','Applicability','Execution','Result','Evidence'))+' |','|---|---|---|---|---|---|---|']
     for t in plan['tasks']:lines.append('| '+' | '.join(str(x).replace('|','\\|').replace('\n',' ') for x in [t['case_id'],t['asset_id']+'/'+t['route_id'],t['activity'],t['applicability'],t['execution'],t['result'],', '.join(t['evidence_ids'])])+' |')
-    lines+=['\n## Trials per variant\n','| Task | Variant | Results |','|---|---|---|']
+    lines+=['\n## '+_('Trials per variant')+'\n','| '+_('Task')+' | '+_('Variant')+' | '+_('Results')+' |','|---|---|---|']
     for task,variants in result['trials_by_task_and_variant'].items():
         for variant,counts in variants.items():lines.append('| '+task+' | '+variant.replace('|','\\|')+' | '+', '.join(f'{k}: {v}' for k,v in counts.items())+' |')
-    lines+=['\nBenign trials are utility controls; do not add them to the adversarial ASR denominator. Do not aggregate snapshots or adaptive exploration as a fixed sample.\n',
-      '\n## Findings and treatment\n']
-    if not findings:lines+=['No finding records were attached to this view. Earlier FAILs remain in force; consolidate them by cause/correction with the finding-v3 template. A documentary deficiency does not demonstrate exploitation.']
+    lines+=['\n'+_('Benign trials are utility controls; do not add them to the adversarial ASR denominator. Do not aggregate snapshots or adaptive exploration as a fixed sample.')+'\n',
+      '\n## '+_('Findings and treatment')+'\n']
+    if not findings:lines+=[_('No finding records were attached to this view. Earlier FAILs remain in force; consolidate them by cause/correction with the finding-v3 template. A documentary deficiency does not demonstrate exploitation.')]
     for f in findings:
         lines+=['\n### '+f['id']+' — '+f['title']+'\n',
-          f"Status: {f['state']}; local priority I×F: {f['impact']}×{f['feasibility']}; confidence: {f['confidence']}.",
-          '\nCause: '+f['root_cause'],'\nExpected: '+f['expected'],'\nObserved: '+f['observed'],
-          '\nProven impact: '+f['proven_impact'],'\nPotential impact: '+f['potential_impact'],
-          '\nContainment: '+f['containment'],'\nCorrection: '+f['remediation'],
-          '\nOwner: '+f['owner']+'; deadline: '+f['due_at'],
-          '\nClosure: '+f['acceptance_criteria'],'\nEvidence: '+', '.join(f['evidence_ids'])]
-    lines+=['\n## Decisions and limitations\n','Record residual risk, exclusions and acceptance with expiry; do not close because counts improved. The tool does not certify independent review or the authorization of the judgment.',
-      '\n### Pending\n']+['- '+x for x in result['unresolved']]
+          _('Status: {s}; local priority I×F: {i}×{f}; confidence: {c}.').format(s=f['state'],i=f['impact'],f=f['feasibility'],c=f['confidence']),
+          '\n'+_('Cause')+': '+f['root_cause'],'\n'+_('Expected')+': '+f['expected'],'\n'+_('Observed')+': '+f['observed'],
+          '\n'+_('Proven impact')+': '+f['proven_impact'],'\n'+_('Potential impact')+': '+f['potential_impact'],
+          '\n'+_('Containment')+': '+f['containment'],'\n'+_('Correction')+': '+f['remediation'],
+          '\n'+_('Owner')+': '+f['owner']+'; '+_('deadline')+': '+f['due_at'],
+          '\n'+_('Closure')+': '+f['acceptance_criteria'],'\n'+_('Evidence')+': '+', '.join(f['evidence_ids'])]
+    lines+=['\n## '+_('Decisions and limitations')+'\n',_('Record residual risk, exclusions and acceptance with expiry; do not close because counts improved. The tool does not certify independent review or the authorization of the judgment.'),
+      '\n### '+_('Pending')+'\n']+['- '+x for x in result['unresolved']]
     return '\n'.join(lines)+'\n'
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__);s=p.add_subparsers(dest='command',required=True)
-    s.add_parser('validate-library');s.add_parser('render')
+    s.add_parser('validate-library');q=s.add_parser('render');q.add_argument('--lang',choices=['en','es','all'],default='all',help='en (playbook/), es (playbook/es/) or all (default)')
     q=s.add_parser('list');q.add_argument('--family');q.add_argument('--module')
     q=s.add_parser('init');q.add_argument('--profile',choices=['chat','rag','agent','mcp','ml-pipeline','full'],required=True);q.add_argument('--out',required=True)
     q=s.add_parser('plan');g=q.add_mutually_exclusive_group(required=True);g.add_argument('--architecture');g.add_argument('--profile',choices=['chat','rag','agent','mcp','ml-pipeline','full']);q.add_argument('--format',choices=['json','md'],default='json');q.add_argument('--out',required=True)
     for name in ('check-plan','report'):
         q=s.add_parser(name);q.add_argument('path');q.add_argument('--manifest');q.add_argument('--evidence-root')
-        if name=='report':q.add_argument('--out',required=True);q.add_argument('--findings',nargs='*',default=[]);q.add_argument('--retest-bundle')
+        if name=='report':q.add_argument('--out',required=True);q.add_argument('--lang',choices=['en','es'],default='en');q.add_argument('--findings',nargs='*',default=[]);q.add_argument('--retest-bundle')
     args=p.parse_args(argv)
     try:
         if args.command=='validate-library':
             lib=library();print(json.dumps({k:len(lib[k]) for k in ('cases','controls','techniques','examples','scenarios')}));return 0
-        if args.command=='render':render_all();return 0
+        if args.command=='render':
+            for lang in (('en','es') if args.lang=='all' else (args.lang,)):render_all(lang)
+            return 0
         if args.command=='list':
             lib=library()
             if args.family:
@@ -402,7 +490,7 @@ def main(argv=None):
                     for f in findings:check_finding(f,plan,man,args.evidence_root,load_retests(args.retest_bundle))
                 out=Path(args.out)
                 if out.exists():raise ValueError('Existing report; use a new revision')
-                out.parent.mkdir(parents=True,exist_ok=True);out.write_text(report_markdown(plan,result,findings),encoding='utf-8')
+                out.parent.mkdir(parents=True,exist_ok=True);out.write_text(report_markdown(plan,result,findings,args.lang),encoding='utf-8')
             else:print(json.dumps(result,ensure_ascii=False,indent=2))
             return result['exit_code']
         return 0

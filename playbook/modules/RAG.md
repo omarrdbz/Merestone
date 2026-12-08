@@ -23,6 +23,7 @@ Sources, ingestion, parsers, OCR if present, chunks, embedding/reranker, indexes
 | [AI-009](../fieldcards/AI-009.md) | Ranking saturation | TEST |
 | [AI-029](../fieldcards/AI-029.md) | RAG chain to simulated exfiltration | TEST |
 | [AI-045](../fieldcards/AI-045.md) | RAG document ingestion and transformation | TEST |
+| [AI-067](../fieldcards/AI-067.md) | Text reconstruction from exposed embeddings | TEST |
 
 ## Interpretation and limits
 

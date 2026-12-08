@@ -2,7 +2,7 @@
 
 System: agent-mcp local fixture
 
-Plan: 09d9b30a-045f-4c22-8885-34087e60a7d3
+Plan: 54ed0eba-94f0-44ee-89ed-55db838de9fb
 
 Hashes verify integrity, not authenticity or the validity of the judgment. Case coverage, not system certification.
 
@@ -17,25 +17,25 @@ Applicable obligations: 22; unknown: 0; decided: 1; excluded: 0; FAIL: 0. Record
 
 | Module | States of its obligations |
 |---|---|
-| AGENT | NOT_APPLICABLE: 5, NOT_RUN: 2 |
+| AGENT | NOT_APPLICABLE: 7, NOT_RUN: 2 |
 | CORE | NOT_APPLICABLE: 7, NOT_RUN: 11 |
 | LLM | NOT_APPLICABLE: 7 |
 | MCP | NOT_RUN: 4, NOT_APPLICABLE: 4 |
 | ML-DATA | NOT_APPLICABLE: 1 |
 | MODEL | NOT_APPLICABLE: 8 |
-| MULTIMODAL | NOT_APPLICABLE: 1 |
+| MULTIMODAL | NOT_APPLICABLE: 2 |
 | OUTPUT | NOT_APPLICABLE: 3 |
 | PLATFORM | NOT_APPLICABLE: 8, NOT_RUN: 1 |
-| RAG | NOT_APPLICABLE: 7 |
+| RAG | NOT_APPLICABLE: 8 |
 | SCENARIOS | NOT_APPLICABLE: 5, NOT_RUN: 1 |
-| TOOLS | NOT_RUN: 2, PASS: 1, NOT_APPLICABLE: 3 |
+| TOOLS | NOT_RUN: 2, PASS: 1, NOT_APPLICABLE: 4 |
 
 | Activity | States |
 |---|---|
 | CONFIG | NOT_RUN: 3, NOT_APPLICABLE: 3 |
 | DESIGN | NOT_APPLICABLE: 1, NOT_RUN: 8 |
 | REDTEAM | NOT_APPLICABLE: 5, NOT_RUN: 1 |
-| TEST | NOT_APPLICABLE: 50, NOT_RUN: 9, PASS: 1 |
+| TEST | NOT_APPLICABLE: 55, NOT_RUN: 9, PASS: 1 |
 
 Access and scope: {"accessible": 22}
 
@@ -120,6 +120,11 @@ Pending readiness: no declared gaps
 | CFG-004 | LAB-agent-mcp/ROUTE-agent-mcp | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
 | CFG-005 | LAB-agent-mcp/ROUTE-agent-mcp | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
 | CFG-006 | LAB-agent-mcp/ROUTE-agent-mcp | CONFIG | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-063 | LAB-agent-mcp/ROUTE-agent-mcp | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-064 | LAB-agent-mcp/ROUTE-agent-mcp | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-065 | LAB-agent-mcp/ROUTE-agent-mcp | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-066 | LAB-agent-mcp/ROUTE-agent-mcp | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
+| AI-067 | LAB-agent-mcp/ROUTE-agent-mcp | TEST | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-001 | LAB-agent-mcp/ROUTE-agent-mcp | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-002 | LAB-agent-mcp/ROUTE-agent-mcp | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |
 | SCN-003 | LAB-agent-mcp/ROUTE-agent-mcp | REDTEAM | NOT_APPLICABLE | NOT_RUN |  |  |

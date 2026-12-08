@@ -37,7 +37,11 @@ Additional references: [NIST AML E2025](https://csrc.nist.gov/pubs/ai/100/2/e202
 
 ## Reproducible record
 
-The [114 mappings](../../catalog/mappings/index.json) separate entity, version, ID, relation, justification, scope, URL, date and editorial reviewer. The [reference snapshot](../../catalog/sources/reference-snapshot.json) and [its hash](../../catalog/sources/references.json) keep the normalized facts used for mapping. They are not a complete copy of the official pages or an upstream commit; that commit was not available. Keep the catalog together with each assessment.
+The [128 mappings](../../catalog/mappings/index.json) separate entity, version, ID, relation, justification, scope, URL, date and editorial reviewer. The [reference snapshot](../../catalog/sources/reference-snapshot.json) and [its hash](../../catalog/sources/references.json) keep the normalized facts used for mapping. They are not a complete copy of the official pages or an upstream commit; that commit was not available. Keep the catalog together with each assessment.
+
+## Mappings added after 0.3.0
+
+The 14 mappings of AI-063…AI-067 (computer-use agents, coding assistants, voice agents and embedding inversion) were added on 2026-12-08 as author drafts. They use OWASP LLM 2026 IDs LLM01, LLM02, LLM03 and LLM09, re-checked that day against the official 2026 README, and the NIST AI RMF MEASURE function. They have not been through the 2026-10-01 verification below.
 
 ## Verification of external mappings (2026-10-01)
 

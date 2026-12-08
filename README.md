@@ -2,11 +2,13 @@
 
 *Know where every boundary lies.*
 
+**English** · [Español](README.es.md)
+
 A *merestone* was the stone that marked where one piece of land ended and the next began. Merestone applies that idea to AI systems: the risk lives in the routes and the trust boundaries they cross, not in the model alone.
 
 Modular assessment by architecture, asset, identity and boundary. It includes the method, technical fieldcards, examples, scenarios, planning and evidence validation. The entry point is the **[operational playbook](playbook/start.md)**.
 
-The library contains 75 cases (8 common design reviews, 6 configuration reviews and 61 from the AI catalog), 31 controls, 85 techniques, 129 example inputs and 6 scenarios. Every example and walkthrough is Merestone-original and self-contained; nothing external is required to run an assessment.
+The library contains 80 cases (8 common design reviews, 6 configuration reviews and 66 from the AI catalog), 31 controls, 90 techniques, 134 example inputs and 6 scenarios. Every example and walkthrough is Merestone-original and self-contained; nothing external is required to run an assessment.
 
 1. [Prepare architecture, scope and threats](playbook/architecture/inventory-and-threats.md).
 2. [Select modules and follow the method](playbook/start.md).
@@ -19,6 +21,7 @@ The library contains 75 cases (8 common design reviews, 6 configuration reviews 
 ```console
 merestone demo                                             # watch a FAIL become a PASS in a minute
 merestone new ../assessments/my-eval --profile rag --guided   # workspace + 16 plain-language questions
+merestone new ../assessments/quick --profile rag --quick      # or a 1-2 day quick review: common core + 5 cases
 cd ../assessments/my-eval
 merestone setup                                            # permission, version, access... one question at a time
 merestone route edit ROUTE-1 --actor "..." --path "app -> search -> model -> answer"   # the flow you assess
@@ -26,6 +29,7 @@ merestone status                                           # what is missing and
 merestone plan                                             # freeze the plan
 merestone tasks --state todo                               # readable task IDs such as AI-006@ROUTE-1
 merestone show AI-006@ROUTE-1                              # fieldcard, protocol and how to record it
+merestone import-scan garak.report.jsonl                   # optional: garak/promptfoo results as leads per case
 merestone record AI-006@ROUTE-1 --variant original ...     # evidence is copied and hashed for you
 merestone decide AI-006@ROUTE-1 --reviewer "..." --observations "..." --cleanup-confirmed
 merestone report --format html --open                      # visual dashboard to share; works offline (--layout document for a printable report)

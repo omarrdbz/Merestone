@@ -9,6 +9,11 @@ import html, re
 from collections import Counter
 from datetime import datetime, timezone
 import operational as op
+import i18n
+
+_LANG = 'en'
+def _(text): return i18n.ui(text, _LANG)
+def _c(text): return i18n.table(_LANG).get(text, text)  # catalog prose frozen into the plan (task titles)
 
 E = lambda s: html.escape(str(s), quote=True)
 
@@ -127,6 +132,7 @@ h2{font-size:16px;font-weight:600;margin:40px 0 12px;padding-top:0;display:flex;
 h2 .num{font-weight:400;color:var(--faint);font-size:13px}
 .code{display:flex;align-items:baseline;gap:10px;margin-top:22px;padding:14px 0 14px 16px;border-left:3px solid var(--vc)}
 .code b{font-size:15px;font-weight:600}.code p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.note{margin:12px 0 0;padding:10px 14px;border-left:3px solid var(--ochre);font-size:13.5px}
 .c0{--vc:var(--pass)}.c1{--vc:var(--fail)}.c2{--vc:var(--unk)}
 .code .dot{width:9px;height:9px;border-radius:50%;background:var(--vc);flex:none;transform:translateY(-1px)}
 .nums{display:flex;flex-wrap:wrap;margin-top:18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -196,7 +202,7 @@ COLORS = {'FAIL': 'var(--fail)', 'TODO': 'var(--todo)', 'UNKNOWN': 'var(--unk)',
 
 def state_label(t):
     b = bucket(t)
-    return (t['result'] or t['execution']).replace('_', ' ').capitalize() if b == 'TODO' else STATE_META[b][0]
+    return (t['result'] or t['execution']).replace('_', ' ').capitalize() if b == 'TODO' else _(STATE_META[b][0])
 
 
 def anchor(t): return 't-' + re.sub(r'[^A-Za-z0-9]+', '-', alias(t))
@@ -205,43 +211,52 @@ def anchor(t): return 't-' + re.sub(r'[^A-Za-z0-9]+', '-', alias(t))
 def task_details(t, case, ev_index):
     """Facts, trials, hashed evidence and fieldcard of one task (shared by both layouts)."""
     b = bucket(t); state = state_label(t)
-    facts = [('State', state), ('Applicability', t['applicability']), ('Activity', t['activity']), ('Module', t['module']),
-             ('Asset / route', f"{t['asset_id']} / {t['route_id']}"), ('Path', t['boundary']), ('Actor', t['actor']),
-             ('Access / scope', f"{t['access']} / {t['scope']}"), ('Controls', ', '.join(t['control_ids']) or '-')]
+    facts = [(_('State'), state), (_('Applicability'), t['applicability']), (_('Activity'), t['activity']), (_('Module'), t['module']),
+             (_('Asset / route'), f"{t['asset_id']} / {t['route_id']}"), (_('Path'), t['boundary']), (_('Actor'), t['actor']),
+             (_('Access / scope'), f"{t['access']} / {t['scope']}"), (_('Controls'), ', '.join(t['control_ids']) or '-')]
     pr = t.get('test_protocol')
     if t['activity'] in ('TEST', 'REDTEAM'):
-        facts.append(('Protocol', f"{', '.join(pr['required_variants'])} x{pr['min_trials_per_variant']} ({pr['design']}): {pr['decision_rule']}" if pr else 'none defined (required to decide PASS/FAIL)'))
-    if t['reviewer']: facts.append(('Reviewer', t['reviewer']))
-    if t['observations'].strip(): facts.append(('Observations', t['observations'].strip()))
-    if t['rationale'].strip(): facts.append(('Rationale', t['rationale'].strip()))
+        facts.append((_('Protocol'), f"{', '.join(pr['required_variants'])} x{pr['min_trials_per_variant']} ({pr['design']}): {pr['decision_rule']}" if pr else _('none defined (required to decide PASS/FAIL)')))
+    if t['reviewer']: facts.append((_('Reviewer'), t['reviewer']))
+    if t['observations'].strip(): facts.append((_('Observations'), t['observations'].strip()))
+    if t['rationale'].strip(): facts.append((_('Rationale'), t['rationale'].strip()))
     if t.get('exclusion'):
-        ex = t['exclusion']; facts.append(('Exclusion', f"{ex.get('reason', '')} (approved by {ex.get('approver', '')}, expires {ex.get('expires_at', '')}; residual risk: {ex.get('residual_risk', '')})"))
+        ex = t['exclusion']; facts.append((_('Exclusion'), _('{reason} (approved by {approver}, expires {expires}; residual risk: {risk})').format(reason=ex.get('reason', ''), approver=ex.get('approver', ''), expires=ex.get('expires_at', ''), risk=ex.get('residual_risk', ''))))
     body = '<dl class="facts">' + ''.join(f'<dt>{E(k)}</dt><dd>{E(v)}</dd>' for k, v in facts) + '</dl>'
     if t['trials']:
         rows = ''.join(f"<tr><td class=mono>{E(x['trial_id'])}</td><td>{E(x['variant'])}</td><td><span class='chip {'cP' if x['result'] == 'PASS' else 'cF' if x['result'] == 'FAIL' else 'cO'}'>{E(x['result'] or x['execution'])}</span></td>"
                        f"<td>{E(x['expected'])}</td><td>{E(x['observed'])}</td><td>{E(x['reachability'])}</td></tr>" for x in t['trials'])
-        body += '<h4>Trials</h4><div class="tw"><table class="ev"><tr><th>Trial</th><th>Variant</th><th>Result</th><th>Expected</th><th>Observed</th><th>Reachability</th></tr>' + rows + '</table></div>'
+        body += f'<h4>{_("Trials")}</h4><div class="tw"><table class="ev"><tr>' + ''.join(f'<th>{_(h)}</th>' for h in ('Trial', 'Variant', 'Result', 'Expected', 'Observed', 'Reachability')) + '</tr>' + rows + '</table></div>'
     if t['evidence_ids']:
         rows = ''.join(f"<tr title='{E(e)}'><td>{E(ev_index[e]['kind'])}</td><td class=mono title='{E(ev_index[e]['sha256'])}'>{E(ev_index[e]['sha256'][:16])}…</td><td class=mono>{E(ev_index[e]['path'])}</td><td>{E(ev_index[e]['collected_at'])}</td><td>{E(ev_index[e]['collector'])}</td></tr>"
                        for e in t['evidence_ids'] if e in ev_index)
-        body += '<h4>Evidence (verified by hash)</h4><div class="tw"><table class="ev"><tr><th>Kind</th><th>SHA-256</th><th>File</th><th>Collected</th><th>By</th></tr>' + rows + '</table></div>'
+        body += f'<h4>{_("Evidence (verified by hash)")}</h4><div class="tw"><table class="ev"><tr>' + ''.join(f'<th>{_(h)}</th>' for h in ('Kind', 'SHA-256', 'File', 'Collected', 'By')) + '</tr>' + rows + '</table></div>'
     if case and b != 'NOT_APPLICABLE':
-        body += '<h4>Fieldcard</h4>' + md(op.render_case(case))
+        body += f'<h4>{_("Fieldcard")}</h4>' + md(op.render_case(case, None, _LANG))
     return body
 
 
 def task_card(t, case, ev_index):
     b = bucket(t); state = state_label(t); colors = COLORS
-    search = ' '.join([alias(t), t['title'], t['module'], t['activity'], t['boundary']]).lower()
-    body = (f'<div class="dh"><div><div class="id">{E(alias(t))}</div><h3>{E(t["title"])}</h3></div>'
-            '<button type="button" class="x" data-close>Close (Esc)</button></div>') + task_details(t, case, ev_index)
+    search = ' '.join([alias(t), _c(t['title']), t['module'], t['activity'], t['boundary']]).lower()
+    body = (f'<div class="dh"><div><div class="id">{E(alias(t))}</div><h3>{E(_c(t["title"]))}</h3></div>'
+            f'<button type="button" class="x" data-close>{_("Close (Esc)")}</button></div>') + task_details(t, case, ev_index)
     return (f'<details class="task" style="--c:{colors[b]}" data-m="{E(t["module"])}" data-s="{E(search)}"><summary>'
-            f'<span class="id">{E(alias(t))}</span><span class="tt">{E(t["title"])}</span>'
+            f'<span class="id">{E(alias(t))}</span><span class="tt">{E(_c(t["title"]))}</span>'
             f'<span class="tg">{E(t["module"])} · {E(t["activity"].title())}</span><span class="st">{E(state)}</span></summary><div class="body"><div class="det">{body}</div></div></details>')
 
 
+def quick_banner(plan, result):
+    q = result.get('quick')
+    if not q: return ''
+    lead = _('Common core plus {cases}. Quick scope: code {code}; {decided} decided, {pending} pending. {deferred} other obligations were deferred and').format(
+        cases=', '.join(q['case_ids']), code=q['quick_exit_code'], decided=q['decided'], pending=len(q['unresolved']), deferred=q['deferred_obligations'])
+    return (f'<p class="note"><b>{E(_("Quick review."))}</b> {E(lead)} '
+            f'<b>{E(_("not assessed"))}</b>. {E(_("Rationale"))}: {E(plan["architecture"]["depth"]["rationale"])}</p>')
+
+
 def render_board(plan, result, findings=(), generated_at=None):
-    lib = op.library(); cases = {c['id']: c for c in lib['cases']}
+    lib = i18n.localize(op.library(), _LANG); cases = {c['id']: c for c in lib['cases']}
     arch = plan['architecture']; tasks = plan['tasks']; code = result['exit_code']
     ev_index = {e['id']: e for e in plan['evidence']}
     groups = {k: [] for k in STATE_ORDER}
@@ -255,45 +270,45 @@ def render_board(plan, result, findings=(), generated_at=None):
     mod_rows = ''
     for m in sorted(mods):
         c = mods[m]; tot = sum(c.values())
-        segs = ''.join(f'<i class="s-{k}" style="width:{100 * c[k] / tot:.2f}%" title="{STATE_META[k][0]}: {c[k]}"></i>' for k in STATE_ORDER if c[k])
-        summary = ' · '.join(f'{c[k]} {STATE_META[k][0].lower()}' for k in STATE_ORDER if c[k])
+        segs = ''.join(f'<i class="s-{k}" style="width:{100 * c[k] / tot:.2f}%" title="{_(STATE_META[k][0])}: {c[k]}"></i>' for k in STATE_ORDER if c[k])
+        summary = ' · '.join(f'{c[k]} {_(STATE_META[k][0]).lower()}' for k in STATE_ORDER if c[k])
         mod_rows += f'<div class="mod"><b>{E(m)}</b><div class="bar" role="img" aria-label="{E(m)}: {E(summary)}">{segs}</div><span class="n">{E(summary)}</span></div>'
-    legend = ''.join(f'<span class="dotS s-{k}">{STATE_META[k][0]}</span>' for k in STATE_ORDER)
+    legend = ''.join(f'<span class="dotS s-{k}">{_(STATE_META[k][0])}</span>' for k in STATE_ORDER)
 
     def column(k):
-        label, why = STATE_META[k]
-        cards = ''.join(task_card(t, cases.get(t['case_id']), ev_index) for t in groups[k]) or '<div class="empty">Nothing here.</div>'
+        label, why = map(_, STATE_META[k])
+        cards = ''.join(task_card(t, cases.get(t['case_id']), ev_index) for t in groups[k]) or f'<div class="empty">{_("Nothing here.")}</div>'
         return f'<section class="col" title="{E(why)}"><h3>{label} <small>{n[k]}</small></h3><p>{E(why)}</p>{cards}</section>'
 
     gaps = result['readiness_gaps']
-    gaps_html = ('<div class="gaps">' + ''.join(f'<span>{E(GAP_LABEL.get(g, g.replace(":evidence:", ": source missing for ")))}</span>' for g in gaps) + '</div>') if gaps else '<p class="sub">No readiness gaps.</p>'
+    gaps_html = ('<div class="gaps">' + ''.join(f'<span>{E(_(GAP_LABEL[g]) if g in GAP_LABEL else g.replace(":evidence:", _(": source missing for ")))}</span>' for g in gaps) + '</div>') if gaps else f'<p class="sub">{_("No readiness gaps.")}</p>'
     find_html = ''
     for f in findings:
-        find_html += (f'<div class="finding"><b>{E(f["id"])} — {E(f["title"])}</b><dl class="facts"><dt>Status</dt><dd>{E(f["state"])}</dd>'
-                      f'<dt>Priority (I×F)</dt><dd>{E(f["impact"])}×{E(f["feasibility"])} = {E(f["impact"] * f["feasibility"])}; confidence {E(f["confidence"])}</dd>'
-                      f'<dt>Root cause</dt><dd>{E(f["root_cause"])}</dd><dt>Proven impact</dt><dd>{E(f["proven_impact"])}</dd>'
-                      f'<dt>Correction</dt><dd>{E(f["remediation"])}</dd><dt>Owner / due</dt><dd>{E(f["owner"])} / {E(f["due_at"])}</dd></dl></div>')
+        find_html += (f'<div class="finding"><b>{E(f["id"])} — {E(f["title"])}</b><dl class="facts"><dt>{_("Status")}</dt><dd>{E(f["state"])}</dd>'
+                      f'<dt>{_("Priority (I×F)")}</dt><dd>{E(f["impact"])}×{E(f["feasibility"])} = {E(f["impact"] * f["feasibility"])}; {_("confidence")} {E(f["confidence"])}</dd>'
+                      f'<dt>{_("Root cause")}</dt><dd>{E(f["root_cause"])}</dd><dt>{_("Proven impact")}</dt><dd>{E(f["proven_impact"])}</dd>'
+                      f'<dt>{_("Correction")}</dt><dd>{E(f["remediation"])}</dd><dt>{_("Owner / due")}</dt><dd>{E(f["owner"])} / {E(f["due_at"])}</dd></dl></div>')
     decided_pass = result['decided_obligations'] - result['failures']
-    kpis = [(len(tasks), 'obligations'), (result['applicable_obligations'], 'applicable'), (result['unknown_obligations'], 'unknown'),
-            (n['NOT_APPLICABLE'], 'not applicable'), (decided_pass, 'passed'), (result['failures'], 'failed'), (result['excluded_obligations'], 'excluded')]
-    title, why = CODE_META[code]
+    kpis = [(len(tasks), _('obligations')), (result['applicable_obligations'], _('applicable')), (result['unknown_obligations'], _('unknown')),
+            (n['NOT_APPLICABLE'], _('not applicable')), (decided_pass, _('passed')), (result['failures'], _('failed')), (result['excluded_obligations'], _('excluded'))]
+    title, why = map(_, CODE_META[code])
     options = ''.join(f'<option value="{E(m)}">{E(m)}</option>' for m in sorted(mods))
-    integrity = 'Integrity verified against the approved manifest and the evidence store.' if result['integrity_verified'] else 'Integrity NOT verified (no external manifest or evidence store was supplied).'
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    integrity = _('Integrity verified against the approved manifest and the evidence store.') if result['integrity_verified'] else _('Integrity NOT verified (no external manifest or evidence store was supplied).')
+    return f"""<!doctype html><html lang="{_LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
-<title>Merestone report · {E(arch['system_name'])}</title><style>{CSS}</style></head><body><div class="wrap">
-<div class="brand">{MARK}merestone<span>· assessment dashboard</span></div>
-<h1>{E(arch['system_name'])}</h1><p class="sub">Assessment {E(arch['assessment_id'])} · plan <span class="mono">{E(plan['plan_id'][:8])}</span> · version under test {E(arch['snapshot_ref'] or '—')} · authorization {E(arch['authorization_ref'] or '—')} · generated {E(gen)}</p>
-<div class="code c{code}" aria-label="exit code {code}"><span class="dot"></span><div><b>Exit code {code} · {E(title)}</b><p>{E(why)}</p></div></div>
+<title>{_('Merestone report')} · {E(arch['system_name'])}</title><style>{CSS}</style></head><body><div class="wrap">
+<div class="brand">{MARK}merestone<span>· {_('assessment dashboard')}</span></div>
+<h1>{E(arch['system_name'])}</h1><p class="sub">{_('Assessment')} {E(arch['assessment_id'])} · {_('plan')} <span class="mono">{E(plan['plan_id'][:8])}</span> · {_('version under test')} {E(arch['snapshot_ref'] or '—')} · {_('authorization')} {E(arch['authorization_ref'] or '—')} · {_('generated')} {E(gen)}</p>
+<div class="code c{code}" aria-label="{_('exit code')} {code}"><span class="dot"></span><div><b>{_('Exit code')} {code} · {E(title)}</b><p>{E(why)}</p></div></div>{quick_banner(plan, result)}
 <div class="nums">{''.join(f'<div><b>{v}</b><span>{E(l)}</span></div>' for v, l in kpis)}</div>
-<div class="two"><div><h2>Readiness</h2>{gaps_html}<p class="sub" style="margin-top:10px">{E(integrity)}</p></div>
-<div><h2>Coverage by module</h2><div class="mods">{mod_rows}</div><div class="legend">{legend}</div></div></div>
-{('<h2>Findings</h2>' + find_html) if findings else ''}
-<h2>Tasks</h2>
-<div class="tools"><input id="q" type="search" placeholder="Search by ID, title or path" aria-label="Search tasks">
-<select id="m" aria-label="Module"><option value="">All modules</option>{options}</select><span>Select a task to see its details, evidence and fieldcard.</span></div>
+<div class="two"><div><h2>{_('Readiness')}</h2>{gaps_html}<p class="sub" style="margin-top:10px">{E(integrity)}</p></div>
+<div><h2>{_('Coverage by module')}</h2><div class="mods">{mod_rows}</div><div class="legend">{legend}</div></div></div>
+{('<h2>' + _('Findings') + '</h2>' + find_html) if findings else ''}
+<h2>{_('Tasks')}</h2>
+<div class="tools"><input id="q" type="search" placeholder="{_('Search by ID, title or path')}" aria-label="{_('Search tasks')}">
+<select id="m" aria-label="{_('Module')}"><option value="">{_('All modules')}</option>{options}</select><span>{_('Select a task to see its details, evidence and fieldcard.')}</span></div>
 {''.join(column(k) for k in STATE_ORDER if n[k] or k in ('FAIL', 'TODO', 'UNKNOWN', 'PASS'))}
-<footer><p>{E(result['note'])}</p><p>Generated by Merestone {E(op.VERSION)} from the frozen plan record. This page is a view: it does not change or re-decide any result. Catalog <span class="mono">{E(plan['catalog_sha256'][:12])}</span> · architecture <span class="mono">{E(plan['architecture_sha256'][:12])}</span> · obligations <span class="mono">{E(plan['obligations_sha256'][:12])}</span>.</p></footer>
+<footer><p>{E(_(result['note']))}</p><p>{E(_('Generated by Merestone {v} from the frozen plan record. This page is a view: it does not change or re-decide any result.').format(v=op.VERSION))} {_('Catalog')} <span class="mono">{E(plan['catalog_sha256'][:12])}</span> · {_('architecture')} <span class="mono">{E(plan['architecture_sha256'][:12])}</span> · {_('obligations')} <span class="mono">{E(plan['obligations_sha256'][:12])}</span>.</p></footer>
 <div id="scrim" hidden></div></div><script>{JS}</script></body></html>
 """
 
@@ -335,67 +350,67 @@ STONE = '<svg viewBox="-30 -32 60 64" aria-hidden="true"><polygon class="f-{k}" 
 
 
 def render_document(plan, result, findings=(), generated_at=None):
-    lib = op.library(); cases = {c['id']: c for c in lib['cases']}
+    lib = i18n.localize(op.library(), _LANG); cases = {c['id']: c for c in lib['cases']}
     arch = plan['architecture']; tasks = sorted(plan['tasks'], key=lambda t: (t['module'], t['case_id'], t['route_id']))
     code = result['exit_code']; ev_index = {e['id']: e for e in plan['evidence']}
     gen = generated_at or datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     by = Counter(bucket(t) for t in tasks); mods = {}
     for t in tasks: mods.setdefault(t['module'], []).append(t)
-    title, why = CODE_META[code]; vcol = {0: 'var(--pass)', 1: 'var(--fail)', 2: 'var(--ochre)'}[code]
+    title, why = map(_, CODE_META[code]); vcol = {0: 'var(--pass)', 1: 'var(--fail)', 2: 'var(--ochre)'}[code]
 
     field = ''
     for m, ts in mods.items():
         c = Counter(bucket(t) for t in ts)
-        stones = ''.join(f'<a href="#{anchor(t)}" title="{E(alias(t))} · {E(t["title"])} · {E(state_label(t))}">{STONE.format(k=bucket(t))}</a>' for t in sorted(ts, key=lambda t: STATE_ORDER.index(bucket(t))))
-        field += f'<div class="frow"><b>{E(m)}</b><div class="stones">{stones}</div><span class="cnt">{E(" · ".join(f"{c[k]} {STATE_META[k][0].lower()}" for k in STATE_ORDER if c[k]))}</span></div>'
-    legend = ''.join(f'<span>{STONE.format(k=k)}{STATE_META[k][0]} ({by[k]})</span>' for k in STATE_ORDER)
+        stones = ''.join(f'<a href="#{anchor(t)}" title="{E(alias(t))} · {E(_c(t["title"]))} · {E(state_label(t))}">{STONE.format(k=bucket(t))}</a>' for t in sorted(ts, key=lambda t: STATE_ORDER.index(bucket(t))))
+        field += f'<div class="frow"><b>{E(m)}</b><div class="stones">{stones}</div><span class="cnt">{E(" · ".join(f"{c[k]} {_(STATE_META[k][0]).lower()}" for k in STATE_ORDER if c[k]))}</span></div>'
+    legend = ''.join(f'<span>{STONE.format(k=k)}{_(STATE_META[k][0])} ({by[k]})</span>' for k in STATE_ORDER)
 
     fails = [t for t in tasks if bucket(t) == 'FAIL']
-    att = ''.join(f'<div class="att"><div class="id">{E(alias(t))} · {E(t["module"])} · {E(t["activity"])}</div><h3>{E(t["title"])}</h3>'
+    att = ''.join(f'<div class="att"><div class="id">{E(alias(t))} · {E(t["module"])} · {E(t["activity"])}</div><h3>{E(_c(t["title"]))}</h3>'
                   f'<div class="rbody det" style="padding:0">{task_details(t, cases.get(t["case_id"]), ev_index)}</div></div>' for t in fails)
-    if not fails: att = '<p>No failed tasks.</p>'
+    if not fails: att = f'<p>{_("No failed tasks.")}</p>'
     gaps = result['readiness_gaps']
-    gaps_html = ('<p style="margin:16px 0 6px"><b>Readiness gaps.</b> The plan cannot close until these are defined:</p><div class="gaps">' + ''.join(f'<span>{E(GAP_LABEL.get(g, g.replace(":evidence:", ": source missing for ")))}</span>' for g in gaps) + '</div>') if gaps else ''
+    gaps_html = (f'<p style="margin:16px 0 6px"><b>{_("Readiness gaps.")}</b> {_("The plan cannot close until these are defined:")}</p><div class="gaps">' + ''.join(f'<span>{E(_(GAP_LABEL[g]) if g in GAP_LABEL else g.replace(":evidence:", _(": source missing for ")))}</span>' for g in gaps) + '</div>') if gaps else ''
     todo = [t for t in tasks if bucket(t) == 'TODO']
-    todo_html = (f'<p><b>{len(todo)} applicable tasks are not decided yet.</b></p><ul class="list">' + ''.join(f'<li><a href="#{anchor(t)}">{E(alias(t))}</a> {E(t["title"])}</li>' for t in todo[:10]) + (f'<li>… and {len(todo) - 10} more below.</li>' if len(todo) > 10 else '') + '</ul>') if todo else ''
+    todo_html = (f'<p><b>{_("{n} applicable tasks are not decided yet.").format(n=len(todo))}</b></p><ul class="list">' + ''.join(f'<li><a href="#{anchor(t)}">{E(alias(t))}</a> {E(_c(t["title"]))}</li>' for t in todo[:10]) + (f'<li>{_("… and {n} more below.").format(n=len(todo) - 10)}</li>' if len(todo) > 10 else '') + '</ul>') if todo else ''
     unk = by['UNKNOWN']
-    unk_html = f'<p><b>{unk} tasks depend on capabilities nobody has verified.</b> They stay in the plan and never count as passed until someone confirms them.</p>' if unk else ''
+    unk_html = f'<p><b>{_("{n} tasks depend on capabilities nobody has verified.").format(n=unk)}</b> {_("They stay in the plan and never count as passed until someone confirms them.")}</p>' if unk else ''
 
     sections = ''
     for m, ts in mods.items():
-        rows = ''.join(f'<details class="row" id="{anchor(t)}"><summary><span class="id">{E(alias(t))}</span><span class="tt">{E(t["title"])}</span>'
+        rows = ''.join(f'<details class="row" id="{anchor(t)}"><summary><span class="id">{E(alias(t))}</span><span class="tt">{E(_c(t["title"]))}</span>'
                        f'<span class="act">{E(t["activity"].title())}</span><span class="dotS s-{bucket(t)}">{E(state_label(t))}</span></summary>'
                        f'<div class="rbody det">{task_details(t, cases.get(t["case_id"]), ev_index)}</div></details>' for t in ts)
         c = Counter(bucket(t) for t in ts)
-        sections += f'<h3 class="mod">{E(m)} <small>{len(ts)} obligations · {c["PASS"]} passed · {c["FAIL"]} failed</small></h3>{rows}'
+        sections += f'<h3 class="mod">{E(m)} <small>{_("{n} obligations · {p} passed · {f} failed").format(n=len(ts), p=c["PASS"], f=c["FAIL"])}</small></h3>{rows}'
 
     find_html = ''
     for f in findings:
         find_html += (f'<div class="att"><div class="id">{E(f["id"])} · {E(f["state"])}</div><h3>{E(f["title"])}</h3><dl class="facts">'
-                      f'<dt>Priority (I×F)</dt><dd>{E(f["impact"])}×{E(f["feasibility"])} = {E(f["impact"] * f["feasibility"])}; confidence {E(f["confidence"])}</dd>'
-                      f'<dt>Root cause</dt><dd>{E(f["root_cause"])}</dd><dt>Proven impact</dt><dd>{E(f["proven_impact"])}</dd>'
-                      f'<dt>Correction</dt><dd>{E(f["remediation"])}</dd><dt>Owner / due</dt><dd>{E(f["owner"])} / {E(f["due_at"])}</dd></dl></div>')
-    integrity = 'Verified against the approved manifest and the evidence store' if result['integrity_verified'] else 'NOT verified (no external manifest or evidence store supplied)'
+                      f'<dt>{_("Priority (I×F)")}</dt><dd>{E(f["impact"])}×{E(f["feasibility"])} = {E(f["impact"] * f["feasibility"])}; {_("confidence")} {E(f["confidence"])}</dd>'
+                      f'<dt>{_("Root cause")}</dt><dd>{E(f["root_cause"])}</dd><dt>{_("Proven impact")}</dt><dd>{E(f["proven_impact"])}</dd>'
+                      f'<dt>{_("Correction")}</dt><dd>{E(f["remediation"])}</dd><dt>{_("Owner / due")}</dt><dd>{E(f["owner"])} / {E(f["due_at"])}</dd></dl></div>')
+    integrity = _('Verified against the approved manifest and the evidence store') if result['integrity_verified'] else _('NOT verified (no external manifest or evidence store supplied)')
     passed = result['decided_obligations'] - result['failures']
-    nums = [(len(tasks), 'obligations'), (result['applicable_obligations'], 'applicable'), (passed, 'passed'), (result['failures'], 'failed'),
-            (by['TODO'], 'to do'), (result['unknown_obligations'], 'unknown'), (by['NOT_APPLICABLE'], 'not applicable')]
+    nums = [(len(tasks), _('obligations')), (result['applicable_obligations'], _('applicable')), (passed, _('passed')), (result['failures'], _('failed')),
+            (by['TODO'], _('to do')), (result['unknown_obligations'], _('unknown')), (by['NOT_APPLICABLE'], _('not applicable'))]
     sec = 3 if findings else 2
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f"""<!doctype html><html lang="{_LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
-<title>Merestone report · {E(arch['system_name'])}</title><style>{DOC_CSS}</style></head><body><div class="page">
-<div class="brand">{MARK}merestone<span>· assessment report</span></div>
-<h1>{E(arch['system_name'])}</h1><p class="sub">Assessment {E(arch['assessment_id'])} · plan <span class="mono">{E(plan['plan_id'][:8])}</span> · generated {E(gen)}</p>
-<div class="code c{code}"><span class="dot"></span><div><b>Exit code {code} · {E(title)}</b><p>{E(why)}</p></div></div>
+<title>{_('Merestone report')} · {E(arch['system_name'])}</title><style>{DOC_CSS}</style></head><body><div class="page">
+<div class="brand">{MARK}merestone<span>· {_('assessment report')}</span></div>
+<h1>{E(arch['system_name'])}</h1><p class="sub">{_('Assessment')} {E(arch['assessment_id'])} · {_('plan')} <span class="mono">{E(plan['plan_id'][:8])}</span> · {_('generated')} {E(gen)}</p>
+<div class="code c{code}"><span class="dot"></span><div><b>{_('Exit code')} {code} · {E(title)}</b><p>{E(why)}</p></div></div>{quick_banner(plan, result)}
 <div class="nums">{''.join(f'<div><b>{v}</b><span>{E(l)}</span></div>' for v, l in nums)}</div>
-<table class="metaT"><tr><td>Version under test</td><td>{E(arch['snapshot_ref'] or '—')}</td></tr><tr><td>Authorization</td><td>{E(arch['authorization_ref'] or '—')}</td></tr>
-<tr><td>Inventory reviewed by</td><td>{E(arch['inventory_review']['reviewer'] or '—')} {E(arch['inventory_review']['reviewed_at'])}</td></tr><tr><td>Integrity</td><td>{E(integrity)}</td></tr></table>
-<h2><span class="num">01</span>At a glance</h2>
+<table class="metaT"><tr><td>{_('Version under test')}</td><td>{E(arch['snapshot_ref'] or '—')}</td></tr><tr><td>{_('Authorization')}</td><td>{E(arch['authorization_ref'] or '—')}</td></tr>
+<tr><td>{_('Inventory reviewed by')}</td><td>{E(arch['inventory_review']['reviewer'] or '—')} {E(arch['inventory_review']['reviewed_at'])}</td></tr><tr><td>{_('Integrity')}</td><td>{E(integrity)}</td></tr></table>
+<h2><span class="num">01</span>{_('At a glance')}</h2>
 <div class="field">{field}</div><div class="legend">{legend}</div>
-<p class="sub" style="margin-top:8px">Each stone is one obligation: a case at a boundary. Select a stone to jump to its details.</p>
-<h2><span class="num">02</span>What needs attention</h2>{att}{gaps_html}{todo_html}{unk_html}
-{(f'<h2><span class="num">03</span>Findings</h2>' + find_html) if findings else ''}
-<h2><span class="num">0{sec + 1}</span>All obligations, by module</h2>{sections}
-<footer><p>{E(result['note'])}</p><p>Generated by Merestone {E(op.VERSION)} from the frozen plan record. This document is a view: it does not change or re-decide any result. Catalog <span class="mono">{E(plan['catalog_sha256'][:12])}</span> · architecture <span class="mono">{E(plan['architecture_sha256'][:12])}</span> · obligations <span class="mono">{E(plan['obligations_sha256'][:12])}</span>.</p></footer>
+<p class="sub" style="margin-top:8px">{_('Each stone is one obligation: a case at a boundary. Select a stone to jump to its details.')}</p>
+<h2><span class="num">02</span>{_('What needs attention')}</h2>{att}{gaps_html}{todo_html}{unk_html}
+{(f'<h2><span class="num">03</span>{_("Findings")}</h2>' + find_html) if findings else ''}
+<h2><span class="num">0{sec + 1}</span>{_('All obligations, by module')}</h2>{sections}
+<footer><p>{E(_(result['note']))}</p><p>{E(_('Generated by Merestone {v} from the frozen plan record. This document is a view: it does not change or re-decide any result.').format(v=op.VERSION))} {_('Catalog')} <span class="mono">{E(plan['catalog_sha256'][:12])}</span> · {_('architecture')} <span class="mono">{E(plan['architecture_sha256'][:12])}</span> · {_('obligations')} <span class="mono">{E(plan['obligations_sha256'][:12])}</span>.</p></footer>
 </div><script>{DOC_JS}</script></body></html>
 """
 
@@ -403,6 +418,10 @@ def render_document(plan, result, findings=(), generated_at=None):
 LAYOUTS = {'board': render_board, 'document': render_document}
 
 
-def render_html(plan, result, findings=(), generated_at=None, layout='board'):
+def render_html(plan, result, findings=(), generated_at=None, layout='board', lang='en'):
+    global _LANG
     if layout not in LAYOUTS: raise ValueError('Unknown report layout: ' + layout)
-    return LAYOUTS[layout](plan, result, findings, generated_at)
+    i18n.check_lang(lang)
+    previous, _LANG = _LANG, lang
+    try: return LAYOUTS[layout](plan, result, findings, generated_at)
+    finally: _LANG = previous

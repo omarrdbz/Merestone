@@ -6,7 +6,7 @@
   "snapshot_ref": "fixture-classifier-True",
   "inventory_review": {
     "reviewer": "automated fixture inventory",
-    "reviewed_at": "2026-10-01T18:33:57.727455+00:00",
+    "reviewed_at": "2026-12-08T18:02:46.930250+00:00",
     "evidence_ref": "source adapters/local_pilots.py"
   },
   "assets": [
@@ -33,11 +33,14 @@
         "autonomous_loop": "absent",
         "cache": "absent",
         "code_execution": "absent",
+        "coding_agent": "absent",
+        "computer_use": "absent",
         "conversation_storage": "absent",
         "delegation": "absent",
         "dependencies": "absent",
         "deployment": "absent",
         "effectful_operations": "absent",
+        "embeddings_access": "absent",
         "external_provider": "absent",
         "file_access": "absent",
         "fine_tuning": "absent",
@@ -64,7 +67,8 @@
         "telemetry": "absent",
         "text_to_sql": "absent",
         "tool_calling": "absent",
-        "training": "absent"
+        "training": "absent",
+        "voice_io": "absent"
       },
       "capability_evidence": {
         "api": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
@@ -74,11 +78,14 @@
         "autonomous_loop": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "cache": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "code_execution": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+        "coding_agent": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+        "computer_use": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "conversation_storage": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "delegation": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "dependencies": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "deployment": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "effectful_operations": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+        "embeddings_access": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "external_provider": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "file_access": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "fine_tuning": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
@@ -105,7 +112,8 @@
         "telemetry": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "text_to_sql": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
         "tool_calling": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
-        "training": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated"
+        "training": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated",
+        "voice_io": "adapters/local_pilots.py component definition; LLM generation is a stub where indicated"
       },
       "threat_ids": [
         "TH-001"

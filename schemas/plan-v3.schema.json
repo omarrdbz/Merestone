@@ -199,6 +199,22 @@
                       "unknown"
                     ]
                   },
+                  "coding_agent": {
+                    "type": "string",
+                    "enum": [
+                      "present",
+                      "absent",
+                      "unknown"
+                    ]
+                  },
+                  "computer_use": {
+                    "type": "string",
+                    "enum": [
+                      "present",
+                      "absent",
+                      "unknown"
+                    ]
+                  },
                   "conversation_storage": {
                     "type": "string",
                     "enum": [
@@ -232,6 +248,14 @@
                     ]
                   },
                   "effectful_operations": {
+                    "type": "string",
+                    "enum": [
+                      "present",
+                      "absent",
+                      "unknown"
+                    ]
+                  },
+                  "embeddings_access": {
                     "type": "string",
                     "enum": [
                       "present",
@@ -448,6 +472,14 @@
                     ]
                   },
                   "training": {
+                    "type": "string",
+                    "enum": [
+                      "present",
+                      "absent",
+                      "unknown"
+                    ]
+                  },
+                  "voice_io": {
                     "type": "string",
                     "enum": [
                       "present",
@@ -483,6 +515,12 @@
                   "code_execution": {
                     "type": "string"
                   },
+                  "coding_agent": {
+                    "type": "string"
+                  },
+                  "computer_use": {
+                    "type": "string"
+                  },
                   "conversation_storage": {
                     "type": "string"
                   },
@@ -496,6 +534,9 @@
                     "type": "string"
                   },
                   "effectful_operations": {
+                    "type": "string"
+                  },
+                  "embeddings_access": {
                     "type": "string"
                   },
                   "external_provider": {
@@ -577,6 +618,9 @@
                     "type": "string"
                   },
                   "training": {
+                    "type": "string"
+                  },
+                  "voice_io": {
                     "type": "string"
                   }
                 },
@@ -786,6 +830,37 @@
         },
         "provenance": {
           "type": "string"
+        },
+        "depth": {
+          "type": "object",
+          "description": "Optional assessment depth. 'quick' assesses the common core plus at most five TEST cases; every other obligation stays in the plan and keeps the global exit code at 2.",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "full",
+                "quick"
+              ]
+            },
+            "case_ids": {
+              "type": "array",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^AI-[0-9]{3}$"
+              }
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "case_ids",
+            "rationale"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

@@ -6,6 +6,7 @@ The source of truth is the current catalog. For everyday use:
 python fieldguide.py validate-library
 python fieldguide.py render
 python scripts/verify_delivery.py
+python scripts/update_manifest.py      # after any change; --check only reports drift
 ```
 
 `verify_delivery.py` checks the catalog, generated views, walkthroughs, references and local links. It needs no external material: the framework is self-contained.

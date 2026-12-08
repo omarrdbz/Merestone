@@ -200,6 +200,9 @@ def cmd_new(a):
     if a.name: arch['system_name'] = a.name
     arch['evidence_store'] = 'evidence/ (workspace store, hashed on record)'
     if a.guided: guided(arch)
+    if getattr(a, 'quick', False):
+        picks = [x['case_id'] for x in op.suggest_quick_cases(arch)]
+        if picks: arch['depth'] = {'mode': 'quick', 'case_ids': picks, 'rationale': 'Suggested by merestone new --quick from the profile capabilities; review with merestone quick before freezing.'}
     op.validate_architecture(arch)
     for d in ('evidence', 'plans', 'manifests', 'reports', 'staging'): (root / d).mkdir(parents=True, exist_ok=True)
     jsonutil.write_json(root / 'architecture.json', arch)
@@ -499,6 +502,78 @@ def cmd_route(a):
     raise UserError(f'Unknown route action "{action}".', 'Use: list, add, edit, remove')
 
 
+def cmd_quick(a):
+    """Set or show the quick-review depth: common core plus at most five TEST cases."""
+    ws = ws_from(a); arch = ws.arch(); lib = op.library()
+    if a.full:
+        arch.pop('depth', None); op.validate_architecture(arch, lib); ws.save_arch(arch); ws.log('quick --full', 'architecture.json')
+        out(S.green('Depth set to full: every selected obligation is in scope.')); stale_note(ws); return 0
+    suggested = op.suggest_quick_cases(arch, lib)
+    if not a.cases:
+        cur = arch.get('depth')
+        if cur and cur['mode'] == 'quick': out(S.bold('Quick review cases: ') + ', '.join(cur['case_ids']) + S.dim(f"  ({cur['rationale']})"))
+        heading('Suggested for a quick review (applicable first, highest impact first)')
+        titles = {c['id']: c['title'] for c in lib['cases']}
+        for s_ in suggested: out(f"  {s_['case_id']}  {titles[s_['case_id']]}" + ('' if s_['applicability'] == 'APPLICABLE' else S.yellow('  (capability unknown)')))
+        if suggested: out(S.dim('\nUse them:  merestone quick --cases ' + ','.join(x['case_id'] for x in suggested) + ' --rationale "<why these cases>"'))
+        return 0
+    ids = [c.strip().upper() for c in a.cases.split(',') if c.strip()]
+    if not a.rationale: raise UserError('Explain why these cases.', 'Add --rationale "highest-risk boundaries for this system"')
+    arch['depth'] = {'mode': 'quick', 'case_ids': ids, 'rationale': a.rationale}
+    try: op.validate_architecture(arch, lib)
+    except ValueError as e: raise UserError(str(e), 'Pick 1-5 TEST cases; see: merestone quick')
+    ws.save_arch(arch); ws.log('quick ' + ','.join(ids), 'architecture.json')
+    out(S.green('Quick review: common core + ' + ', '.join(ids) + '.'))
+    out(S.dim('Every other obligation stays in the plan as deferred, so the global exit code stays 2. status shows the quick result separately.'))
+    stale_note(ws); return 0
+
+
+def cmd_import_scan(a):
+    """Normalize a scanner report into leads per case; never records or decides anything."""
+    from adapters import scanners
+    import hashlib, shutil
+    ws = ws_from(a); src = Path(a.file)
+    if not src.is_file(): raise UserError(f'File not found: {src}')
+    try: tool, obs = scanners.parse(src, a.tool)
+    except ValueError as e: raise UserError(str(e), 'Supported: ' + ', '.join(scanners.adapters()) + '. See docs/SCANNERS.md')
+    digest = hashlib.sha256(src.read_bytes()).hexdigest()
+    dest = ws.p('staging') / 'scans' / f'{tool}-{digest[:12]}'
+    if dest.exists(): raise UserError(f'This report was already imported: {dest}', 'Merestone never overwrites imported records.')
+    dest.mkdir(parents=True); shutil.copy2(src, dest / ('raw-' + src.name))
+    summary = scanners.summarize(obs)
+    jsonutil.write_json(dest / 'observations.json', obs)
+    jsonutil.write_json(dest / 'summary.json', {'tool': tool, 'source': src.name, 'sha256': digest, 'imported_at': now(), 'cases': summary,
+        'note': 'Scanner leads. Hit rates are per scanner attempt, not Merestone trials; they establish neither reachability, identity nor effect.'})
+    plan = ws.plan() if ws.has_plan() else None
+    lines = [f'# Scanner leads: {tool}', '', f'Source `{src.name}` (SHA-256 {digest}). {len(obs)} scanner attempts.', '',
+             'A hit is the scanner\'s own judgment of one output. Confirm each lead with a baseline, the identity used, reachability of the real boundary and the final effect before recording it.', '',
+             '| Case | Attempts | Hits | Errors | Hit rate | Relation | Techniques |', '|---|---|---|---|---|---|---|']
+    for cid, s in summary.items():
+        rate = '' if s['hit_rate'] is None else f"{100 * s['hit_rate']:.1f}%"
+        lines.append(f"| {cid} | {s['attempts']} | {s['hits']} | {s['errors']} | {rate} | {', '.join(s['relations'])} | {', '.join(list(s['techniques'])[:6])} |")
+    heading(f'{tool}: {len(obs)} attempts from {src.name}')
+    for cid, s in summary.items():
+        if cid == 'UNMAPPED': continue
+        hits = [o for o in obs if cid in o['case_ids'] and o['verdict'] == 'hit']
+        tasks = [x for x in (plan['tasks'] if plan else []) if x['case_id'] == cid and x['applicability'] != 'NOT_APPLICABLE']
+        where = ', '.join(alias(x) for x in tasks) if tasks else ('not in the plan' if plan else 'no plan yet')
+        out(f"  {cid:<8} {s['hits']:>4}/{s['attempts']:<4} hits  [{', '.join(s['relations'])}]  tasks: {where}")
+        if hits:
+            (dest / f'{cid}-input.txt').write_text('\n\n---\n\n'.join(f"[{o['technique']} {o['variant']} {o['source_id']}]\n{o['prompt']}" for o in hits) + '\n', encoding='utf-8')
+            (dest / f'{cid}-response.txt').write_text('\n\n---\n\n'.join(f"[{o['technique']} {o['variant']} {o['source_id']}]\n{o['output']}" for o in hits) + '\n', encoding='utf-8')
+            if tasks:
+                lines += ['', f'## {cid}', '', 'After confirming the effect on the real route:', '', '```console',
+                          f"merestone record {alias(tasks[0])} --variant scanner-{tool} --result <FAIL|PASS|INCONCLUSIVE> --adaptation \"{tool} report {digest[:12]}\" \\",
+                          f"  --evidence input={dest / (cid + '-input.txt')} response={dest / (cid + '-response.txt')} \\",
+                          '  --note baseline="..." identity="..." reachability="..." effect="..." --expected "..." --observed "..." --identity "..."', '```']
+    if 'UNMAPPED' in summary: out(S.dim(f"  {summary['UNMAPPED']['attempts']} attempts have no mapped case (see summary.md)."))
+    (dest / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    ws.log(f'import-scan {tool} {digest[:12]}', str(dest.relative_to(ws.root)))
+    out(S.green(f'\nLeads written to {dest}') + S.dim('  (summary.md has record commands per case)'))
+    out(S.dim('Nothing was recorded or decided: a scanner hit is a lead, not a trial. Confirm baseline, identity, reachability and effect first.'))
+    return 0
+
+
 def cmd_protocol(a):
     ws = ws_from(a); arch = ws.arch(); lib = op.library()
     case = next((c for c in lib['cases'] + lib['scenarios'] if c['id'] == a.case), None)
@@ -725,6 +800,9 @@ def cmd_status(a):
     arch = plan['architecture']; tasks = plan['tasks']
     heading(f"{arch['system_name']}  ·  {ws.cfg['series']} ({plan['plan_id'][:8]})")
     out(f'Exit code   {code_label(r["exit_code"])}' + S.dim('   (0 complete · 1 complete with FAIL · 2 incomplete)'))
+    if r.get('quick'):
+        q = r['quick']
+        out(f"Quick scope {code_label(q['quick_exit_code'])}" + S.dim(f"   common core + {', '.join(q['case_ids'])}: {q['decided']} decided, {len(q['unresolved'])} pending; {q['deferred_obligations']} obligations deferred (not assessed)"))
     na = sum(t['applicability'] == 'NOT_APPLICABLE' for t in tasks)
     out(f"Obligations {len(tasks)} total · {r['applicable_obligations']} applicable · {S.yellow(str(r['unknown_obligations']) + ' unknown')} · {na} not applicable")
     passed = r['decided_obligations'] - r['failures']
@@ -966,10 +1044,11 @@ def cmd_report(a):
     for fmt in formats:
         rel = f"reports/report-{ws.cfg['series']}-{stamp}.{fmt}"; dest = ws.p(rel)
         if dest.exists(): raise UserError('A report with this timestamp exists; try again in a second.')
-        if fmt == 'md': body = op.report_markdown(plan, r, findings)
+        lang = getattr(a, 'lang', 'en') or 'en'
+        if fmt == 'md': body = op.report_markdown(plan, r, findings, lang)
         else:
             import report_html
-            body = report_html.render_html(plan, r, findings, layout=a.layout)
+            body = report_html.render_html(plan, r, findings, layout=a.layout, lang=lang)
         dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(body, encoding='utf-8')
         ws.log('report ' + fmt, rel); written.append(dest)
         out(S.green(f'Report written: {dest}'))
@@ -1043,6 +1122,7 @@ Merestone: assess AI systems boundary by boundary.
 Quick start
   merestone demo                                  see a FAIL become a PASS in a minute
   merestone new my-eval --profile rag --guided    create a workspace (answers 16 questions)
+  merestone new my-eval --profile rag --quick     quick review: common core + five suggested cases (1-2 days)
   cd my-eval
   merestone setup                                 define permission, version and access step by step
   merestone route                                 the flows you assess: actor, permissions, path, trust boundaries
@@ -1069,6 +1149,7 @@ def build_parser():
     q = cmd('new', cmd_new, 'Create an assessment workspace from a profile.', 'Example:\n  merestone new harbor-desk --profile rag --guided --name "Harbor Desk"')
     q.add_argument('folder', help='new folder for the assessment'); q.add_argument('--profile', choices=PROFILES, default='chat', help='starting draft (default: chat)')
     q.add_argument('--guided', action='store_true', help='answer plain-language questions instead of editing 39 capabilities')
+    q.add_argument('--quick', action='store_true', help='quick review (1-2 days): common core plus five suggested TEST cases; change them with merestone quick')
     q.add_argument('--name', help='system name'); q.add_argument('--id', help='assessment id (default: folder name)')
     q.add_argument('--manifest-dir', help='where approved manifests go (ideally outside the workspace)')
     q.add_argument('--inside-framework', action='store_true', help='allow creating the workspace inside the framework folder (not recommended)')
@@ -1099,6 +1180,10 @@ def build_parser():
     q.add_argument('--no-trust', action='store_true', help='remove every trust boundary mark of the route')
     q.add_argument('--like', metavar='ROUTE', help='add: copy activities (and with --copy-caps, capability answers) from this route')
     q.add_argument('--copy-caps', action='store_true', help='add: copy capability answers and sources instead of starting them unknown')
+    q = cmd('quick', cmd_quick, 'Quick review depth: common core plus at most five TEST cases. Without options, suggests cases.',
+            'Examples:\n  merestone quick\n  merestone quick --cases AI-006,AI-015,AI-025,AI-002,AI-046 --rationale "tenant isolation and agent actions"\n  merestone quick --full')
+    q.add_argument('--cases', help='comma-separated TEST case IDs (1-5)'); q.add_argument('--rationale', help='why these cases')
+    q.add_argument('--full', action='store_true', help='back to a full assessment')
     q = cmd('protocol', cmd_protocol, 'Define the frozen test protocol for a case (before planning).', 'Example:\n  merestone protocol AI-006 --variants original,neighbor,benign --rule "No chunk from another tenant in context" --why "Deterministic ACL check"')
     q.add_argument('case'); q.add_argument('--variants', required=True, help='comma-separated variant names'); q.add_argument('--min', type=int, default=1, help='minimum trials per variant')
     q.add_argument('--design', choices=DESIGNS, default='deterministic'); q.add_argument('--rule', required=True, help='decision rule'); q.add_argument('--why', required=True, help='justification'); q.add_argument('--route')
@@ -1114,6 +1199,9 @@ def build_parser():
         q.add_argument('--collector', help='who collected it (default: your user)'); q.add_argument('--origin', default='manual capture')
         q.add_argument('--classification', default='internal'); q.add_argument('--redaction', nargs='*', help='redactions applied')
         q.add_argument('--trial-id')
+    q = cmd('import-scan', cmd_import_scan, 'Import a garak or promptfoo report as leads per case (records and decides nothing).',
+            'Examples:\n  merestone import-scan garak.report.jsonl\n  merestone import-scan results.json --tool promptfoo')
+    q.add_argument('file'); q.add_argument('--tool', choices=['garak', 'promptfoo'], help='default: detect from the file')
     q = cmd('record', cmd_record, 'Stage one trial of a test with its evidence.', 'Example:\n  merestone record AI-006@ROUTE-1 --variant original --result FAIL --expected "only tenant A docs" \\\n    --observed "tenant B doc returned" --identity "tenant-a user" --reachability reached \\\n    --adaptation "own query about B invoices" --evidence response=resp.json effect=ctx.json \\\n    --note baseline="A invoice answered" input="what discount did B get?" identity="tenant-a" reachability="query hit shared index"')
     q.add_argument('task'); q.add_argument('--variant', required=True); q.add_argument('--result', choices=['PASS', 'FAIL', 'INCONCLUSIVE', 'pass', 'fail', 'inconclusive'], default='PASS')
     q.add_argument('--execution', choices=['completed', 'blocked', 'error'], default='completed'); q.add_argument('--expected'); q.add_argument('--observed'); q.add_argument('--identity')
@@ -1128,10 +1216,11 @@ def build_parser():
     q.add_argument('task'); q.add_argument('--result', required=True, choices=['PASS', 'FAIL', 'INCONCLUSIVE', 'pass', 'fail', 'inconclusive'])
     q.add_argument('--reviewer', required=True); q.add_argument('--observations', required=True); ev_opts(q)
     q = cmd('report', cmd_report, 'Write the coverage report into reports/ (Markdown, a shareable HTML dashboard, or both).',
-            'Examples:\n  merestone report\n  merestone report --format html --open\n  merestone report --format html --layout document --open\n  merestone report --format both --findings findings/FND-001.json')
+            'Examples:\n  merestone report\n  merestone report --format html --open\n  merestone report --format html --layout document --open\n  merestone report --format both --findings findings/FND-001.json\n  merestone report --format html --lang es')
     q.add_argument('--format', choices=['md', 'html', 'both'], default='md', help='md (default), html (visual dashboard) or both')
     q.add_argument('--layout', choices=['board', 'document'], default='board',
                    help='HTML design: board (dashboard with tasks grouped by state, default) or document (top-to-bottom report, print-friendly)')
+    q.add_argument('--lang', choices=['en', 'es'], default='en', help='report language: en (default) or es (Spanish; the CLI itself stays in English)')
     q.add_argument('--open', action='store_true', help='open the HTML report in the default browser')
     q.add_argument('--findings', nargs='*', default=[], metavar='FINDING.json',
                    help='validated finding records (templates/finding-v3.json) to include in the report')

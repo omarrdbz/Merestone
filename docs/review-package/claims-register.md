@@ -4,7 +4,7 @@ Every public claim that a reviewer should check, with how to check it. Mark each
 
 | ID | Claim | Source | How to verify |
 |---|---|---|---|
-| C-01 | The library contains 75 cases, 31 controls, 85 techniques, 129 examples and 6 scenarios. | README | `python fieldguide.py validate-library` |
+| C-01 | The library contains 80 cases, 31 controls, 90 techniques, 134 examples and 6 scenarios. | README | `python fieldguide.py validate-library` |
 | C-02 | Every generated view (fieldcards, catalog, walkthroughs) matches the catalog and every local link resolves. | VERIFICATION | `python scripts/verify_delivery.py` returns no errors |
 | C-03 | Only the Python standard library is required and nothing is sent to the network. | README | Read `pyproject.toml` (no dependencies); grep for `urllib.request`, `socket.connect`, `http.client`; run with networking disabled |
 | C-04 | A PASS requires baseline, reachability, identity, effect, cleanup and the full planned sample. | start.md, IMPLEMENTATION | Try to `decide` a PASS with a missing trial or evidence kind; it must be refused |

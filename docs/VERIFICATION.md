@@ -15,6 +15,9 @@ The [2026-10-13 UI audit](UX-AUDIT.md) adds current regression coverage: **91 Py
 
 ## Catalog, examples and walkthroughs
 
+Since 0.3.0 the catalog has grown to 80 cases, 90 techniques, 134 example inputs and 128 mappings (cases AI-063…AI-067, added 2026-12-08 as author drafts; `python fieldguide.py validate-library` gives the current counts). The record below describes the 0.3.0 catalog. The pilot records in `examples/pilots-final` were regenerated against the current catalog.
+
+
 [Final verification record](verification-final.json): 75 cases, 31 controls, 85 techniques, 129 example inputs, 15 technique walkthroughs and 114 mappings with metadata. All local links reviewed exist; every generated view matches the catalog.
 
 Example inputs and walkthroughs are Merestone-original and regenerated from the catalog by `render`; the framework is self-contained.
@@ -35,7 +38,7 @@ Six runs, 18 trials and 108 evidence artifacts. Each vulnerable configuration pr
 
 No production system was evaluated. The example inputs are Merestone-original fixtures, not a real target. Hashes and states verify consistency, not the collector's authenticity or the correctness of each technical judgment.
 
-Review by another engineer and validation on real architectures remain pending that person and environment. The [protocol for carrying them out](../templates/independent-review.md) and the [independent review package](review-package/README.md) (reviewer profile, claims register, scripted exercise, findings form and `scripts/build_review_bundle.py`) are ready. Engaging a reviewer is pending with the project owner.
+Review by another engineer and validation on real architectures remain pending that person and environment. The [protocol for carrying them out](../templates/independent-review.md) and the [independent review package](review-package/README.md) (reviewer profile, claims register, scripted exercise, findings form and `scripts/build_review_bundle.py`) are ready. Engaging a reviewer is pending with the project owner. Validation against a real open-source target has not been run; the procedure, roles and publication rules are in [external validation run](EXTERNAL-VALIDATION.md).
 
 ## Repeating the checks
 
