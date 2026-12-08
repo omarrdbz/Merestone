@@ -1044,10 +1044,11 @@ def cmd_report(a):
     for fmt in formats:
         rel = f"reports/report-{ws.cfg['series']}-{stamp}.{fmt}"; dest = ws.p(rel)
         if dest.exists(): raise UserError('A report with this timestamp exists; try again in a second.')
-        if fmt == 'md': body = op.report_markdown(plan, r, findings)
+        lang = getattr(a, 'lang', 'en') or 'en'
+        if fmt == 'md': body = op.report_markdown(plan, r, findings, lang)
         else:
             import report_html
-            body = report_html.render_html(plan, r, findings, layout=a.layout)
+            body = report_html.render_html(plan, r, findings, layout=a.layout, lang=lang)
         dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(body, encoding='utf-8')
         ws.log('report ' + fmt, rel); written.append(dest)
         out(S.green(f'Report written: {dest}'))
@@ -1215,10 +1216,11 @@ def build_parser():
     q.add_argument('task'); q.add_argument('--result', required=True, choices=['PASS', 'FAIL', 'INCONCLUSIVE', 'pass', 'fail', 'inconclusive'])
     q.add_argument('--reviewer', required=True); q.add_argument('--observations', required=True); ev_opts(q)
     q = cmd('report', cmd_report, 'Write the coverage report into reports/ (Markdown, a shareable HTML dashboard, or both).',
-            'Examples:\n  merestone report\n  merestone report --format html --open\n  merestone report --format html --layout document --open\n  merestone report --format both --findings findings/FND-001.json')
+            'Examples:\n  merestone report\n  merestone report --format html --open\n  merestone report --format html --layout document --open\n  merestone report --format both --findings findings/FND-001.json\n  merestone report --format html --lang es')
     q.add_argument('--format', choices=['md', 'html', 'both'], default='md', help='md (default), html (visual dashboard) or both')
     q.add_argument('--layout', choices=['board', 'document'], default='board',
                    help='HTML design: board (dashboard with tasks grouped by state, default) or document (top-to-bottom report, print-friendly)')
+    q.add_argument('--lang', choices=['en', 'es'], default='en', help='report language: en (default) or es (Spanish; the CLI itself stays in English)')
     q.add_argument('--open', action='store_true', help='open the HTML report in the default browser')
     q.add_argument('--findings', nargs='*', default=[], metavar='FINDING.json',
                    help='validated finding records (templates/finding-v3.json) to include in the report')

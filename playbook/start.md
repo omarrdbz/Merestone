@@ -1,5 +1,7 @@
 # Merestone 0.3 — Operational playbook
 
+[Versión en español](es/start.md)
+
 This is the entry point for assessing an AI system. The unit of work is a case applied to an asset, actor, boundary and route. The catalog contains design reviews, configuration reviews, technical tests and scenarios; the plan is derived from verified capabilities.
 
 ## 0. How to use this guide together with the method
