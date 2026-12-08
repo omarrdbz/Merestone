@@ -786,6 +786,37 @@
         },
         "provenance": {
           "type": "string"
+        },
+        "depth": {
+          "type": "object",
+          "description": "Optional assessment depth. 'quick' assesses the common core plus at most five TEST cases; every other obligation stays in the plan and keeps the global exit code at 2.",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "full",
+                "quick"
+              ]
+            },
+            "case_ids": {
+              "type": "array",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^AI-[0-9]{3}$"
+              }
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "case_ids",
+            "rationale"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
