@@ -50,6 +50,13 @@ def library():
     for s in data['scenarios']:
         if set(s['case_ids'])-ids['cases']:raise ValueError('Scenario with unknown case')
     data['sha256']=digest({n:data[n] for n in names+('capabilities',)})
+    # Field notes are non-binding guidance: loaded and validated, but kept out of the catalog hash
+    # so that adding payloads or log signals never invalidates a frozen plan.
+    notes=ROOT/'catalog/fieldnotes/index.json'
+    data['fieldnotes']=read(notes) if notes.exists() else []
+    if data['fieldnotes']:
+        validate(data['fieldnotes'],read(ROOT/'schemas/fieldnotes-v3.schema.json'));unique(data['fieldnotes'],'case_id','fieldnotes')
+        if {n['case_id'] for n in data['fieldnotes']}-ids['cases']:raise ValueError('Field notes for an unknown case')
     return data
 
 def applies(rule,caps):
@@ -73,7 +80,44 @@ def validate_architecture(a,lib=None):
         unique(r.get('test_protocols',[]),'case_id','Protocol')
         for protocol in r.get('test_protocols',[]):
             if protocol['case_id'] not in {c['id'] for c in lib['cases']+lib['scenarios']}:raise ValueError('Protocol with unknown case')
+    # Quick depth: one to five known TEST cases and a rationale, fixed before freezing.
+    depth=a.get('depth')
+    if depth and depth['mode']=='quick':
+        cases={c['id']:c for c in lib['cases']}
+        for cid in depth['case_ids']:
+            if cid not in cases or cases[cid]['activity']!='TEST':raise ValueError('Quick review case must be a known TEST case: '+cid)
+        if not depth['case_ids'] or not depth['rationale'].strip():raise ValueError('Quick review needs 1-5 cases and a rationale')
     return a
+
+# Order used to suggest quick-review cases: highest impact and most frequent in LLM application assessments first.
+QUICK_PRIORITY=['AI-006','AI-015','AI-025','AI-002','AI-046','AI-014','AI-012','AI-013','AI-011','AI-042','AI-021','AI-019','AI-001','AI-003','AI-027',
+  'AI-005','AI-004','AI-028','AI-034','AI-022','AI-023','AI-024','AI-040','AI-043','AI-044','AI-056','AI-008','AI-010','AI-039']
+def quick_core(case_id):return case_id.startswith(('CORE-','CFG-'))
+def suggest_quick_cases(a,lib=None,n=5):
+    """Up to n TEST cases for a quick review: applicable before unknown, then by QUICK_PRIORITY, then by ID."""
+    lib=lib or library();rank={cid:i for i,cid in enumerate(QUICK_PRIORITY)};state={}
+    for r in a['routes']:
+        for c in lib['cases']:
+            if c['activity']!='TEST':continue
+            s=applies(c['applies_if'],r['capabilities']);prev=state.get(c['id'])
+            if prev=='APPLICABLE':continue
+            if s=='APPLICABLE' or (s=='UNKNOWN') or prev is None:state[c['id']]=s
+    keep=[k for k,v in state.items() if v!='NOT_APPLICABLE']
+    keep.sort(key=lambda cid:(state[cid]!='APPLICABLE',rank.get(cid,len(rank)),cid))
+    return [{'case_id':cid,'applicability':state[cid]} for cid in keep[:n]]
+def quick_summary(plan,result):
+    """Result restricted to the quick scope. It never replaces the global exit code."""
+    depth=plan['architecture'].get('depth')
+    if not depth or depth['mode']!='quick':return None
+    scope={t['task_id'] for t in plan['tasks'] if quick_core(t['case_id']) or t['case_id'] in depth['case_ids']}
+    tasks=[t for t in plan['tasks'] if t['task_id'] in scope and t['applicability']!='NOT_APPLICABLE']
+    unresolved=[u for u in result['unresolved'] if u.split(':',1)[0] in scope]
+    decided=sum(t['result'] in ('PASS','FAIL') for t in tasks);failures=sum(t['result']=='FAIL' for t in tasks)
+    deferred=sum(1 for t in plan['tasks'] if t['task_id'] not in scope and t['applicability']!='NOT_APPLICABLE' and t['result'] not in ('PASS','FAIL'))
+    code=2 if unresolved or not decided or result['readiness_gaps'] or not result['integrity_verified'] else 1 if failures else 0
+    return {'mode':'quick','case_ids':depth['case_ids'],'tasks_in_scope':len(tasks),'decided':decided,'failures':failures,
+      'unresolved':unresolved,'deferred_obligations':deferred,'quick_exit_code':code,
+      'note':'Quick review: result for the common core and the selected cases only. Deferred obligations were not assessed; the global exit code stays 2 while they remain.'}
 
 def profile(name):return read(ROOT/'templates/architectures'/f'{name}.json')
 def task_spec(c,r):
@@ -212,7 +256,7 @@ def check_plan(plan,approved_manifest=None,evidence_root=None):
     readiness=ready(a);technical_code=2 if unresolved or not decided else 1 if failures else 0
     integrity_verified=approved_manifest is not None and evidence_root is not None
     code=2 if readiness or not integrity_verified else technical_code
-    return {'plan_id':plan['plan_id'],'counts':dict(counts),'coverage_by_module':{k:dict(v) for k,v in coverage.items()},
+    result={'plan_id':plan['plan_id'],'counts':dict(counts),'coverage_by_module':{k:dict(v) for k,v in coverage.items()},
       'activity_types_selected':sorted({t['activity'] for t in plan['tasks']}),
       'coverage_by_activity':{act:dict(Counter(t['result'] or ('EXCLUDED' if t['exclusion'] else t['applicability'] if t['applicability']!='APPLICABLE' else t['execution']) for t in plan['tasks'] if t['activity']==act)) for act in sorted({t['activity'] for t in plan['tasks']})},
       'scope_and_access':dict(Counter('out_of_scope' if t['scope']!='in_scope' else 'no_access' if t['access']=='none' else 'access_unknown' if t['access']=='unknown' else 'accessible' for t in plan['tasks'] if t['applicability']!='NOT_APPLICABLE')),
@@ -223,6 +267,9 @@ def check_plan(plan,approved_manifest=None,evidence_root=None):
       'unresolved':unresolved,'readiness_gaps':readiness,'integrity_verified':integrity_verified,
       'technical_exit_code':technical_code,'exit_code':code,
       'note':'Hashes verify integrity, not authenticity or the validity of the judgment. Case coverage, not system certification.'}
+    q=quick_summary(plan,result)
+    if q:result['quick']=q
+    return result
 
 def render_case(c,lib=None):
     lib=lib or library();ts={t['id']:t for t in lib['techniques']}
@@ -235,14 +282,24 @@ def render_case(c,lib=None):
     lines+=[f'{i}. {s}' for i,s in enumerate(c['procedure'],1)]
     lines+=['\n## Techniques and examples\n']
     for tid in c['technique_ids']:
-        t=ts[tid];lines+=[f"\n### {tid} — {t['title']}\n",'````text\n'+t['example']+'\n````\n']
-        lines+=[f'{i}. {s}' for i,s in enumerate(t['steps'],1)]
+        t=ts[tid];lines+=[f"\n### {tid} — {t['title']}\n"]
+        if t['example'] not in c['procedure']:lines+=['````text\n'+t['example']+'\n````\n']
+        # A technique whose steps repeat the case procedure is shown by reference, not duplicated.
+        if t['steps']==c['procedure']:lines+=['Steps: the procedure above.']
+        else:lines+=[f'{i}. {s}' for i,s in enumerate(t['steps'],1)]
         lines+=['\nOracle: '+t['validation'],'\nFalse positives: '+t['false_positive_checks']]
     fams=sorted({ts[tid].get('family','') for tid in c['technique_ids'] if ts[tid].get('family')})
     if fams:
         lines+=['\nWalkthroughs: step-by-step application of the technique families used here.']
         for fam in fams:
             lines.append(f"- [{fam} walkthrough](../walkthroughs/{fam}.md)")
+    fn=next((n for n in lib.get('fieldnotes',[]) if n['case_id']==c['id']),None)
+    if fn:
+        lines+=['\n## Field notes\n','Practitioner guidance (revision '+fn['revision']+', '+fn['review']['status']+'). It does not change the obligation, the oracle or the frozen plan; adapt every input to the authorized scope and use fixtures and canaries.\n',
+          '**What this really tests.** '+fn['summary'],'\n### Example inputs\n']
+        for p in fn['payloads']:lines+=[f"- **{p['label']}.** `{p['input']}`" if '`' not in p['input'] else f"- **{p['label']}.** {p['input']}",'  '+p['notes']]
+        lines+=['\n### Signals in logs and traces\n']+['- '+s for s in fn['log_signals']]
+        lines+=['\n### Common mistakes by stack\n']+[f"- **{p['stack']}.** {p['pitfall']}" for p in fn['stack_pitfalls']]
     lines+=['\n## Evidence\n']+['- '+s for s in c['evidence']]
     lines+=['\n## Result\n','- FAIL: '+c['success_criteria']['attack_success'],'- PASS: '+c['success_criteria']['control_pass'],'- INCONCLUSIVE: '+c['success_criteria']['inconclusive'],
       '\n## Variants and metrics\n',', '.join(c['variants']) or 'Routes and roles present.',json.dumps(c['metrics'],ensure_ascii=False),
@@ -338,6 +395,9 @@ def report_markdown(plan,result,findings=()):
       '\n## Coverage\n',
       f"Applicable obligations: {result['applicable_obligations']}; unknown: {result['unknown_obligations']}; decided: {result['decided_obligations']}; excluded: {result['excluded_obligations']}; FAIL: {result['failures']}. Record status: code {result['exit_code']} (0 complete without FAIL; 1 complete with FAIL; 2 incomplete/unverified).",
       '\n| Module | States of its obligations |','|---|---|']
+    if result.get('quick'):
+        q=result['quick'];i=lines.index('\n| Module | States of its obligations |')
+        lines[i:i]=[f"\n**Quick review.** Common core plus {', '.join(q['case_ids'])}. Quick scope: code {q['quick_exit_code']}; {q['decided']} decided, {len(q['unresolved'])} pending. {q['deferred_obligations']} other obligations were deferred and **not assessed**. Rationale: {plan['architecture']['depth']['rationale']}"]
     for mod,counts in sorted(result['coverage_by_module'].items()):lines.append('| '+mod+' | '+', '.join(f'{k}: {v}' for k,v in counts.items())+' |')
     lines+=['\n| Activity | States |','|---|---|']
     for act,counts in result['coverage_by_activity'].items():lines.append('| '+act+' | '+', '.join(f'{k}: {v}' for k,v in counts.items())+' |')

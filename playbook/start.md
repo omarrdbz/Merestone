@@ -22,6 +22,8 @@ Phase 3 (design and configuration review) can start before the plan is frozen wi
 1. Complete the [charter and templates](../templates/operational.md): objectives, dates, assets, identities, permissions, limits, contact, stop conditions, evidence and restoration.
 2. Build the [inventory and threat model](architecture/inventory-and-threats.md). Use `present`, `absent` or `unknown` for each capability and provide evidence. A lack of access is not the absence of the component.
 3. Consult the [full method](method/operations.md), especially baseline, result, evidence, severity and closure.
+For a time-boxed first look (1–2 days), use a [quick review](method/quick-review.md): the common core plus at most five TEST cases, with every other obligation kept visible as deferred.
+
 4. Choose modules by real capabilities: [LLM](modules/LLM.md), [RAG](modules/RAG.md), [tools](modules/TOOLS.md), [agents/memory](modules/AGENT.md), [MCP](modules/MCP.md), [consumers](modules/OUTPUT.md), [data](modules/ML-DATA.md), [models](modules/MODEL.md), [platform](modules/PLATFORM.md), [multimodal](modules/MULTIMODAL.md).
 
 **Common core.** The reviews CORE-001…008 (DESIGN) and CFG-001/002 (CONFIG) do not depend on capabilities: they are generated on every route that declares DESIGN or CONFIG in `activity_types`. Including DESIGN on at least one route is mandatory (without it `check-plan` records `core_design_missing` and never returns 0 or 1); include CONFIG when there is deployed configuration. The CORE module also contains conditional CONFIG reviews (CFG-003…006) and cross-cutting cases activated by capability (AI-004, AI-050, AI-054, AI-061); see the [catalog](catalog.md).

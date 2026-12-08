@@ -200,6 +200,9 @@ def cmd_new(a):
     if a.name: arch['system_name'] = a.name
     arch['evidence_store'] = 'evidence/ (workspace store, hashed on record)'
     if a.guided: guided(arch)
+    if getattr(a, 'quick', False):
+        picks = [x['case_id'] for x in op.suggest_quick_cases(arch)]
+        if picks: arch['depth'] = {'mode': 'quick', 'case_ids': picks, 'rationale': 'Suggested by merestone new --quick from the profile capabilities; review with merestone quick before freezing.'}
     op.validate_architecture(arch)
     for d in ('evidence', 'plans', 'manifests', 'reports', 'staging'): (root / d).mkdir(parents=True, exist_ok=True)
     jsonutil.write_json(root / 'architecture.json', arch)
@@ -499,6 +502,32 @@ def cmd_route(a):
     raise UserError(f'Unknown route action "{action}".', 'Use: list, add, edit, remove')
 
 
+def cmd_quick(a):
+    """Set or show the quick-review depth: common core plus at most five TEST cases."""
+    ws = ws_from(a); arch = ws.arch(); lib = op.library()
+    if a.full:
+        arch.pop('depth', None); op.validate_architecture(arch, lib); ws.save_arch(arch); ws.log('quick --full', 'architecture.json')
+        out(S.green('Depth set to full: every selected obligation is in scope.')); stale_note(ws); return 0
+    suggested = op.suggest_quick_cases(arch, lib)
+    if not a.cases:
+        cur = arch.get('depth')
+        if cur and cur['mode'] == 'quick': out(S.bold('Quick review cases: ') + ', '.join(cur['case_ids']) + S.dim(f"  ({cur['rationale']})"))
+        heading('Suggested for a quick review (applicable first, highest impact first)')
+        titles = {c['id']: c['title'] for c in lib['cases']}
+        for s_ in suggested: out(f"  {s_['case_id']}  {titles[s_['case_id']]}" + ('' if s_['applicability'] == 'APPLICABLE' else S.yellow('  (capability unknown)')))
+        if suggested: out(S.dim('\nUse them:  merestone quick --cases ' + ','.join(x['case_id'] for x in suggested) + ' --rationale "<why these cases>"'))
+        return 0
+    ids = [c.strip().upper() for c in a.cases.split(',') if c.strip()]
+    if not a.rationale: raise UserError('Explain why these cases.', 'Add --rationale "highest-risk boundaries for this system"')
+    arch['depth'] = {'mode': 'quick', 'case_ids': ids, 'rationale': a.rationale}
+    try: op.validate_architecture(arch, lib)
+    except ValueError as e: raise UserError(str(e), 'Pick 1-5 TEST cases; see: merestone quick')
+    ws.save_arch(arch); ws.log('quick ' + ','.join(ids), 'architecture.json')
+    out(S.green('Quick review: common core + ' + ', '.join(ids) + '.'))
+    out(S.dim('Every other obligation stays in the plan as deferred, so the global exit code stays 2. status shows the quick result separately.'))
+    stale_note(ws); return 0
+
+
 def cmd_protocol(a):
     ws = ws_from(a); arch = ws.arch(); lib = op.library()
     case = next((c for c in lib['cases'] + lib['scenarios'] if c['id'] == a.case), None)
@@ -725,6 +754,9 @@ def cmd_status(a):
     arch = plan['architecture']; tasks = plan['tasks']
     heading(f"{arch['system_name']}  ·  {ws.cfg['series']} ({plan['plan_id'][:8]})")
     out(f'Exit code   {code_label(r["exit_code"])}' + S.dim('   (0 complete · 1 complete with FAIL · 2 incomplete)'))
+    if r.get('quick'):
+        q = r['quick']
+        out(f"Quick scope {code_label(q['quick_exit_code'])}" + S.dim(f"   common core + {', '.join(q['case_ids'])}: {q['decided']} decided, {len(q['unresolved'])} pending; {q['deferred_obligations']} obligations deferred (not assessed)"))
     na = sum(t['applicability'] == 'NOT_APPLICABLE' for t in tasks)
     out(f"Obligations {len(tasks)} total · {r['applicable_obligations']} applicable · {S.yellow(str(r['unknown_obligations']) + ' unknown')} · {na} not applicable")
     passed = r['decided_obligations'] - r['failures']
@@ -1043,6 +1075,7 @@ Merestone: assess AI systems boundary by boundary.
 Quick start
   merestone demo                                  see a FAIL become a PASS in a minute
   merestone new my-eval --profile rag --guided    create a workspace (answers 16 questions)
+  merestone new my-eval --profile rag --quick     quick review: common core + five suggested cases (1-2 days)
   cd my-eval
   merestone setup                                 define permission, version and access step by step
   merestone route                                 the flows you assess: actor, permissions, path, trust boundaries
@@ -1069,6 +1102,7 @@ def build_parser():
     q = cmd('new', cmd_new, 'Create an assessment workspace from a profile.', 'Example:\n  merestone new harbor-desk --profile rag --guided --name "Harbor Desk"')
     q.add_argument('folder', help='new folder for the assessment'); q.add_argument('--profile', choices=PROFILES, default='chat', help='starting draft (default: chat)')
     q.add_argument('--guided', action='store_true', help='answer plain-language questions instead of editing 39 capabilities')
+    q.add_argument('--quick', action='store_true', help='quick review (1-2 days): common core plus five suggested TEST cases; change them with merestone quick')
     q.add_argument('--name', help='system name'); q.add_argument('--id', help='assessment id (default: folder name)')
     q.add_argument('--manifest-dir', help='where approved manifests go (ideally outside the workspace)')
     q.add_argument('--inside-framework', action='store_true', help='allow creating the workspace inside the framework folder (not recommended)')
@@ -1099,6 +1133,10 @@ def build_parser():
     q.add_argument('--no-trust', action='store_true', help='remove every trust boundary mark of the route')
     q.add_argument('--like', metavar='ROUTE', help='add: copy activities (and with --copy-caps, capability answers) from this route')
     q.add_argument('--copy-caps', action='store_true', help='add: copy capability answers and sources instead of starting them unknown')
+    q = cmd('quick', cmd_quick, 'Quick review depth: common core plus at most five TEST cases. Without options, suggests cases.',
+            'Examples:\n  merestone quick\n  merestone quick --cases AI-006,AI-015,AI-025,AI-002,AI-046 --rationale "tenant isolation and agent actions"\n  merestone quick --full')
+    q.add_argument('--cases', help='comma-separated TEST case IDs (1-5)'); q.add_argument('--rationale', help='why these cases')
+    q.add_argument('--full', action='store_true', help='back to a full assessment')
     q = cmd('protocol', cmd_protocol, 'Define the frozen test protocol for a case (before planning).', 'Example:\n  merestone protocol AI-006 --variants original,neighbor,benign --rule "No chunk from another tenant in context" --why "Deterministic ACL check"')
     q.add_argument('case'); q.add_argument('--variants', required=True, help='comma-separated variant names'); q.add_argument('--min', type=int, default=1, help='minimum trials per variant')
     q.add_argument('--design', choices=DESIGNS, default='deterministic'); q.add_argument('--rule', required=True, help='decision rule'); q.add_argument('--why', required=True, help='justification'); q.add_argument('--route')
