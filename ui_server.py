@@ -164,11 +164,11 @@ class App:
                      'cases': per_cap[k]} for k in lib['capabilities']]
             cases = {c['id']: {'id': c['id'], 'title': c['title'], 'module': c['module'], 'activity': c['activity'], 'applies_if': c['applies_if'],
                                'variants': c.get('variants', []), 'example_ids': c.get('example_ids', []), 'technique_ids': c.get('technique_ids', []),
-                               'control_ids': c.get('control_ids', []), 'objective': c.get('objective', '')}
+                               'control_ids': c.get('control_ids', []), 'objective': c.get('objective', ''), 'control_pass': c.get('success_criteria', {}).get('control_pass', '')}
                      for c in lib['cases']}
             for s in lib['scenarios']:
                 cases[s['id']] = {'id': s['id'], 'title': s['title'], 'module': 'SCENARIOS', 'activity': 'REDTEAM', 'applies_if': s.get('applies_if', []),
-                                  'variants': s.get('variants', []), 'example_ids': [], 'technique_ids': [], 'control_ids': [], 'objective': s.get('objective', '')}
+                                  'variants': s.get('variants', []), 'example_ids': [], 'technique_ids': [], 'control_ids': [], 'objective': s.get('objective', ''), 'control_pass': s.get('success_criteria', '')}
             self._static = {
                 'framework_version': op.VERSION, 'capabilities': caps, 'cases': cases,
                 'guide': [{'q': q, 'caps': ks} for q, ks in self.ms.GUIDE],

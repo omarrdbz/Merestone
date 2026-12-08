@@ -24,12 +24,11 @@ function client() {
     api=async(action,body)=>{calls.push([action,body]);return {};};
     act=async(action,body)=>{calls.push([action,body]);return {};};
     refresh=async()=>{}; gotoTarget=(...args)=>calls.push(['goto',...args]);
-    S={items:{authorization:{label:'Permission to test'}},access:['black-box','gray-box','white-box'],activities:{DESIGN:'Review design',TEST:'Tests'},cases:{},
+    S={items:{authorization:{label:'Permission to test'}},access:['black-box','gray-box','white-box'],activities:{DESIGN:'Review design',TEST:'Tests'},cases:{},designs:['deterministic','stochastic-fixed','adaptive-exploration'],
       trust_changes:[{key:'permissions',label:'Permissions',hint:'p'},{key:'identity',label:'Identity',hint:'i'},{key:'authority',label:'Authority',hint:'a'},{key:'data_trust',label:'Data trust',hint:'d'}]};
     ST={workspace:{series:'plan-001'},arch:{
       authorization_ref:'AUTH',snapshot_ref:'v1',evidence_store:'evidence',
       inventory_review:{reviewer:'Reviewer',evidence_ref:'Doc'},assets:[{owner:'Owner'}],
-      limits:{requests:10,duration_seconds:60,concurrency:1,tokens:0,cost_minor_units:0},
       threats:[{id:'TH-001',hypothesis:'Complete actor, access, boundary, effect and control',risk:'To be evaluated'}],
       routes:[{id:'ROUTE-1',actor:'User',boundary:'App -> Model',access:'white-box',scope:'in_scope',activity_types:['DESIGN'],test_protocols:[],capabilities:{},threat_ids:['TH-001']}]
     }};
@@ -41,7 +40,7 @@ test('scope labels are readable and explain the pending obligations', () => {
   const run=client();
   run(`rform(ST.arch.routes[0]).scope='out_of_scope'`);
   const page=run('routeCard()');
-  assert.match(page, />Out of scope<\/button>/);
+  assert.match(page, />No, document only<\/button>/);
   assert.match(page, /does not count as passing/);
   assert.doesNotMatch(page, />out of_scope</);
 });
@@ -53,11 +52,11 @@ test('freeze refuses unsaved route edits without sending a plan request', async 
   assert.equal(run('messages[0][0]'), 'Save your architecture edits before freezing.');
 });
 
-test('readiness, limits and protocols are checked for unsaved changes', () => {
+test('readiness and protocols are checked for unsaved changes', () => {
   const run=client();assert.equal(run('unsavedArchitecture().length'),0);
-  run(`setF('rd.authorization','NEW');setF('lim.requests','20');F['proto:ROUTE-1']={case:'AI-006',variants:['original'],min:1,design:'deterministic',rule:'rule',why:'why'}`);
-  assert.equal(run('unsavedArchitecture().length'),3);
-  run(`ST.arch.authorization_ref='NEW';ST.arch.limits.requests=20;ST.arch.routes[0].test_protocols=[{case_id:'AI-006',required_variants:['original'],min_trials_per_variant:1,design:'deterministic',decision_rule:'rule',justification:'why'}]`);
+  run(`setF('rd.authorization','NEW');F['proto:ROUTE-1:AI-006']={route:'ROUTE-1',case:'AI-006',variants:['original'],min:1,design:'deterministic',rule:'rule',why:'why'}`);
+  assert.equal(run('unsavedArchitecture().length'),2);
+  run(`ST.arch.authorization_ref='NEW';ST.arch.routes[0].test_protocols=[{case_id:'AI-006',required_variants:['original'],min_trials_per_variant:1,design:'deterministic',decision_rule:'rule',justification:'why'}]`);
   assert.equal(run('unsavedArchitecture().length'),0);
 });
 
@@ -328,9 +327,9 @@ test('adding a route validates the ID before writing', async () => {
 
 test('a protocol form that was only opened is not an unsaved change', () => {
   const run=client();
-  run(`ns('proto:ROUTE-1',()=>({case:'AI-006',variants:['original','benign'],min:1,design:'deterministic',rule:'',why:''}))`);
+  run(`protoDraft(ST.arch.routes[0],'AI-006')`);
   assert.equal(run('unsavedArchitecture().length'),0);
-  run(`F['proto:ROUTE-1'].rule='No B chunk reaches the context'`);
+  run(`F['proto:ROUTE-1:AI-006'].rule='No B chunk reaches the context'`);
   assert.equal(run('unsavedArchitecture()[0].label'),'Protocol AI-006');
 });
 
@@ -377,3 +376,75 @@ for (const edit of [
     assert.match(run('routeCard()'),/Not in plan-001 yet/);
   });
 }
+
+function prepareCases(run) {
+  run(`S.cases={
+    'AI-006':{id:'AI-006',title:'Retrieval ACL',activity:'TEST',module:'RAG',applies_if:[['retrieval']],variants:['cross-tenant'],control_pass:'No other tenant documents'},
+    'AI-007':{id:'AI-007',title:'Other case',activity:'TEST',module:'RAG',applies_if:[['retrieval']],variants:['neighbor'],control_pass:'Other invariant'},
+    'CORE-001':{id:'CORE-001',activity:'DESIGN',applies_if:[[]]}};
+    ST.arch.routes[0].activity_types=['DESIGN','TEST'];ST.arch.routes[0].capabilities={retrieval:'present'};
+    FC['AI-006']='<h3>Read the retrieval procedure</h3>';FC['AI-007']='<h3>Other procedure</h3>';FC['CORE-001']='<h3>Review</h3>';
+  `);
+}
+
+test('fieldcards offer an editable case-specific protocol before the plan is frozen', () => {
+  const run=client();prepareCases(run);
+  run(`setF('prep:ROUTE-1.case','AI-006')`);
+  const page=run('protocolsCard()');
+  assert.ok(page.indexOf('Read the retrieval procedure')<page.indexOf('Variants that must be run'));
+  assert.match(page,/No other tenant documents/);
+  assert.match(page,/cross-tenant/);
+  assert.match(page,/not saved/);
+  assert.equal(run('unsavedArchitecture().length'),0);
+  assert.equal(run('calls.length'),0);
+});
+
+test('protocol drafts survive switching cases and routes and block freeze only when edited', async () => {
+  const run=client();prepareCases(run);
+  run(`ST.arch.routes.push({...JSON.parse(JSON.stringify(ST.arch.routes[0])),id:'ROUTE-2'});
+    protoDraft(ST.arch.routes[0],'AI-006').rule='My edited rule';
+    protoDraft(ST.arch.routes[0],'AI-007').why='Other depth';
+    protoDraft(ST.arch.routes[1],'AI-006').min=7;`);
+  assert.equal(run(`protoDraft(ST.arch.routes[0],'AI-006').rule`),'My edited rule');
+  assert.equal(run(`protoDraft(ST.arch.routes[0],'AI-007').why`),'Other depth');
+  assert.equal(run(`protoDraft(ST.arch.routes[1],'AI-006').min`),7);
+  assert.equal(run('unsavedArchitecture().length'),3);
+  await run('A.freeze()');
+  assert.equal(run(`calls.some(c=>c[0]==='plan')`),false);
+  assert.equal(run(`getF('prep:ROUTE-1.case')`),'AI-006');
+});
+
+test('saving the fieldcard protocol targets only its case and route', async () => {
+  const run=client();prepareCases(run);
+  run(`protoDraft(ST.arch.routes[0],'AI-006').why='Repeated retrieval with varied wording';
+    protoDraft(ST.arch.routes[0],'AI-007').rule='Keep this other draft';`);
+  await run(`A.saveProto({dataset:{route:'ROUTE-1',case:'AI-006'}})`);
+  const body=JSON.parse(run('JSON.stringify(calls[0][1])'));
+  assert.equal(body.case,'AI-006');assert.equal(body.route,'ROUTE-1');
+  assert.equal(body.rule,'No other tenant documents');
+  assert.equal(body.variants,'original,benign,cross-tenant');
+  assert.equal(run(`F['proto:ROUTE-1:AI-007'].rule`),'Keep this other draft');
+});
+
+test('a proposed protocol requires a reason and a positive integer sample size', async () => {
+  const run=client();prepareCases(run);
+  run(`protoDraft(ST.arch.routes[0],'AI-006')`);
+  await run(`A.saveProto({dataset:{route:'ROUTE-1',case:'AI-006'}})`);
+  assert.equal(run('calls.length'),0);
+  run(`F['proto:ROUTE-1:AI-006'].why='Reason';F['proto:ROUTE-1:AI-006'].min=1.5`);
+  await run(`A.saveProto({dataset:{route:'ROUTE-1',case:'AI-006'}})`);
+  assert.equal(run('calls.length'),0);
+});
+
+test('the fieldcard explains frozen trial deficits and distinguishes saved protocol changes', () => {
+  const run=client();prepareCases(run);
+  run(`const frozen={case_id:'AI-006',required_variants:['original','benign'],min_trials_per_variant:2,design:'stochastic-fixed',decision_rule:'Frozen rule',justification:'Reason'};
+    ST.arch.routes[0].test_protocols=[{...frozen,min_trials_per_variant:5}];
+    const task={route_id:'ROUTE-1',case_id:'AI-006',test_protocol:frozen,trials:[{variant:'original',execution:'COMPLETED',result:'FAIL'}]};`);
+  const page=run('fieldcardTab(task)');
+  assert.match(page,/Freeze a revision before using it/);
+  assert.match(page,/original: 1\/2 completed · 1 remaining/);
+  assert.match(page,/benign: 0\/2 completed · 2 remaining/);
+  assert.match(page,/failed trial prevents PASS/);
+  assert.doesNotMatch(run(`fieldcardTab({route_id:'ROUTE-1',case_id:'CORE-001'})`),/Save protocol/);
+});

@@ -23,7 +23,7 @@ merestone demo                                             # watch a FAIL become
 merestone new ../assessments/my-eval --profile rag --guided   # workspace + 16 plain-language questions
 merestone new ../assessments/quick --profile rag --quick      # or a 1-2 day quick review: common core + 5 cases
 cd ../assessments/my-eval
-merestone setup                                            # permission, version, limits, access... one question at a time
+merestone setup                                            # permission, version, access... one question at a time
 merestone route edit ROUTE-1 --actor "..." --path "app -> search -> model -> answer"   # the flow you assess
 merestone status                                           # what is missing and the exact command to fix it
 merestone plan                                             # freeze the plan
