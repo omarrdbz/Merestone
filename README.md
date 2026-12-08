@@ -27,6 +27,7 @@ merestone status                                           # what is missing and
 merestone plan                                             # freeze the plan
 merestone tasks --state todo                               # readable task IDs such as AI-006@ROUTE-1
 merestone show AI-006@ROUTE-1                              # fieldcard, protocol and how to record it
+merestone import-scan garak.report.jsonl                   # optional: garak/promptfoo results as leads per case
 merestone record AI-006@ROUTE-1 --variant original ...     # evidence is copied and hashed for you
 merestone decide AI-006@ROUTE-1 --reviewer "..." --observations "..." --cleanup-confirmed
 merestone report --format html --open                      # visual dashboard to share; works offline (--layout document for a printable report)
