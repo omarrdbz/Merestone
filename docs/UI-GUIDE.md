@@ -12,7 +12,7 @@ A **route** is one concrete flow through the system: who starts the action, whic
 | What they are allowed to do | The actor's legitimate permissions on this flow. Not your access as assessor. | Read only customer A documents |
 | Path | Each component in order, ending with the result (an answer, a change or an action). | App → Document search → Model → Answer |
 | Trust boundaries | Mark a step only where permissions, identity, authority or trust in the data change, and say what changes. | Actor → App: identity · App → Document search: permissions · Document search → Model: data trust · Model → Answer: nothing marked |
-| What you will check | The control that must hold, written so a result can confirm or refute it. Stored as the route's threat. | Customer B documents are never retrieved |
+| Expected security condition (optional) | A rule specific to this flow. You can return after reading the fieldcards; this text does not change the tasks. | Customer B documents are never retrieved |
 | How much you can see | Your access as the assessor: black-box, gray-box or white-box. It does not change what the actor may do. | gray-box, with test accounts for customers A and B |
 | Activities | Which kinds of tasks exist on this route. DESIGN adds the common design reviews; include it on at least one route. | DESIGN, CONFIG, TEST |
 | Scope | In scope includes the route. Out of scope keeps its tasks visible but they cannot be completed. | In scope |
@@ -44,12 +44,14 @@ Add a route when the actor, their permissions, the path or the effect changes; k
 ## Prepare and save
 
 1. Describe each route as above and select **Save route**. All fields of the route are validated and written together, or nothing is written. The status next to the button shows **Unsaved** with the changed fields, **Saving…**, **Not saved** with the reason (your edits are kept), or **Saved**, and with a frozen plan whether the saved route matches it.
-2. Complete the readiness fields and save each changed field. Save load limits together with their **Save** button. The system name saves when you leave its field.
+2. Complete the readiness fields and save each changed field. The system name saves when you leave its field.
 3. Set the source of the inventory answers, then answer the capability questions. Each answer saves immediately. Use **All capabilities** for capabilities outside the interview or when an interview question combines capabilities with different answers.
-4. Define and save each test protocol: required variants, minimum trials, design, decision rule and justification.
-5. Freeze the plan. The preview uses saved values; unsaved route, readiness, limit or edited protocol forms must be saved or discarded first, and **Freeze** takes you to the first one. Draft form entries remain only in the current browser page: the browser asks before leaving a page with unsaved architecture edits.
+4. Open **04 · Prepare tests**, choose a case and read its fieldcard. Adapt the suggested variants and decision rule, set repetitions and design, explain the chosen depth, and select **Save protocol**. Suggestions are not saved automatically and do not establish adequate coverage. Switching cases or routes preserves each draft in the current page.
+5. Freeze the plan. The preview uses saved values; unsaved route, readiness or edited protocol forms must be saved or discarded first, and **Freeze** takes you to the first one. Draft form entries remain only in the current browser page: the browser asks before leaving a page with unsaved architecture edits.
 
 **In scope** means the route is included in the assessment. **Out of scope** prevents completing its tasks; it does not turn them into passes or remove pending obligations. Review the owner's authorization before changing scope. **Access unknown** and **No access** describe visibility, separately from scope. After changing either on a frozen plan, save the route and freeze a revision with a reason and approver.
+
+Load limits are no longer part of setup or readiness. New architectures omit them; older architectures and frozen plans can still be opened with their legacy metadata and manifests intact. This does not remove the system-specific stop conditions or the authorization requirements in fieldcards.
 
 ## Work through the plan
 
@@ -77,3 +79,7 @@ Exit code **2** means the assessment is incomplete or unverified. Code **1** mea
 If the server stops, restart `merestone ui` and use its newly printed link. Save errors appear in a message and in the route's save status; check the message and the saved state before retrying. CLI edits are detected automatically while the page is visible. If the same route is also being edited in the browser, its local draft remains until it is saved, discarded or the page is reloaded.
 
 The terminal equivalent of the route editor is `merestone route` (list), `merestone route edit ROUTE --actor ... --permissions ... --path ... --trust "FROM -> TO: CHANGES | NOTE" --check ...`, `merestone route add ID [--like ROUTE] [--copy-caps]` and `merestone route remove ID`.
+
+### Protocols beside the fieldcard
+
+The **Fieldcard** tab also contains the protocol editor for TEST and REDTEAM cases. It shows the variants and repetitions required by the frozen plan, including the trials still missing. Saved changes belong to the architecture until you freeze a revision; they never rewrite the current plan or its results. DESIGN and CONFIG reviews need documentary evidence, not a test protocol.
