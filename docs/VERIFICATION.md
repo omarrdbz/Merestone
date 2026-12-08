@@ -38,7 +38,7 @@ Six runs, 18 trials and 108 evidence artifacts. Each vulnerable configuration pr
 
 No production system was evaluated. The example inputs are Merestone-original fixtures, not a real target. Hashes and states verify consistency, not the collector's authenticity or the correctness of each technical judgment.
 
-Review by another engineer and validation on real architectures remain pending that person and environment. The [protocol for carrying them out](../templates/independent-review.md) and the [independent review package](review-package/README.md) (reviewer profile, claims register, scripted exercise, findings form and `scripts/build_review_bundle.py`) are ready. Engaging a reviewer is pending with the project owner.
+Review by another engineer and validation on real architectures remain pending that person and environment. The [protocol for carrying them out](../templates/independent-review.md) and the [independent review package](review-package/README.md) (reviewer profile, claims register, scripted exercise, findings form and `scripts/build_review_bundle.py`) are ready. Engaging a reviewer is pending with the project owner. Validation against a real open-source target has not been run; the procedure, roles and publication rules are in [external validation run](EXTERNAL-VALIDATION.md).
 
 ## Repeating the checks
 
