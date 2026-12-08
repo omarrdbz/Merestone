@@ -4,7 +4,7 @@
 
 The editable catalogs are `catalog/{cases,controls,techniques,examples,scenarios,mappings}/index.json`, plus `catalog/capabilities.json` and the reference snapshot in `catalog/sources/`. The fieldcards, the catalog and technique indexes, the scenarios and the walkthroughs are generated with `python fieldguide.py render`. Do not hand-edit a generated view.
 
-Text files use LF line endings, the same that `render` writes. `MANIFEST.sha256` records the bytes of every file; regenerate it after any change.
+Text files use LF line endings, the same that `render` writes. `MANIFEST.sha256` records the bytes of every tracked file; regenerate it after any change with `python scripts/update_manifest.py` (`--check` reports drift; the test suite fails when it is stale).
 
 Retired IDs are not reused. AI-060 was reserved during the construction of 0.3 and retired to avoid duplicating AI-038; the catalog states this in its opening note.
 
