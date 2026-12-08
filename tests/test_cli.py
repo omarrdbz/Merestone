@@ -26,7 +26,7 @@ def ready_ws(base, present=(), activities='DESIGN', protocols=()):
     w = ('-w', ws)
     for args in (('set', 'authorization', 'AUTH-1 signed scope'), ('set', 'snapshot', 'app 1.0 / model x / index 7'),
                  ('set', 'reviewer', 'Fixture Reviewer'), ('set', 'inventory-evidence', 'architecture doc v2'),
-                 ('set', 'stop', 'real customer data appears'), ('set', 'limits', 'requests=100', 'duration=600', 'concurrency=1'),
+                 ('set', 'stop', 'real customer data appears'),
                  ('set', 'access', 'white-box'), ('set', 'activities', activities)):
         code, _, err = run(*w, *args); assert code == 0, err
     assign = [f'{k}={"present" if k in present else "absent"}' for k in CAPS]
@@ -204,7 +204,7 @@ class CliTests(unittest.TestCase):
             code, out, err = run('-w', ws, 'setup')
         self.assertEqual(code, 0, err); self.assertIn('Ready.', out)
         a = op.read(ws / 'architecture.json'); r = a['routes'][0]
-        self.assertEqual(r['access'], 'gray-box'); self.assertEqual(a['limits']['requests'], 200)
+        self.assertEqual(r['access'], 'gray-box'); self.assertNotIn('limits', a)
         self.assertTrue(a['inventory_review']['reviewer'] and a['inventory_review']['reviewed_at'])
         self.assertEqual(ms.setup_items(a), []); self.assertEqual(op.ready(a), [])
         code, out, err = run('-w', ws, 'plan')
@@ -216,7 +216,7 @@ class CliTests(unittest.TestCase):
         with mock.patch('builtins.input', lambda prompt='': 'n' if 'DESIGN' in prompt else ''):
             code, out, _ = run('-w', ws, 'setup')
         self.assertEqual(code, 0); self.assertIn('still pending', out)
-        self.assertLess(len(ms.setup_items(op.read(ws / 'architecture.json'))), before)  # only defaults (reviewer, limits) applied
+        self.assertLess(len(ms.setup_items(op.read(ws / 'architecture.json'))), before)  # only defaults (reviewer) applied
 
     def test_new_refuses_inside_framework(self):
         target = ms.op.ROOT / 'tmp-ws-should-not-exist'
