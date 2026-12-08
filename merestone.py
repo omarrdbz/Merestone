@@ -55,7 +55,6 @@ FIX = {  # readiness gap -> command that resolves it
     'inventory_review.reviewed_at': 'merestone set reviewer "<who reviewed the inventory>"   (also records the date)',
     'inventory_review.evidence_ref': 'merestone set inventory-evidence "<document or interview>"',
     'stop_conditions': 'merestone set stop "<when testing must stop>"',
-    'limits': 'merestone set limits requests=200 duration=3600 concurrency=1',
     'core_design_missing': 'merestone set activities DESIGN,CONFIG,TEST',
 }
 ENGINE_HINTS = [
@@ -265,12 +264,6 @@ def cmd_set(a):
     elif f == 'stop': arch['stop_conditions'].append(v)
     elif f == 'owner':
         for x in arch['assets']: x['owner'] = v
-    elif f == 'limits':
-        keys = {'requests': 'requests', 'tokens': 'tokens', 'cost': 'cost_minor_units', 'duration': 'duration_seconds', 'concurrency': 'concurrency'}
-        for item in vals:
-            k, _, n = item.partition('=')
-            if k not in keys or not n.isdigit(): raise UserError(f'Bad limit "{item}".', 'Use: requests=200 duration=3600 concurrency=1 [tokens=0 cost=0]')
-            arch['limits'][keys[k]] = int(n)
     elif f in ('access', 'boundary', 'actor', 'activities', 'scope'):
         for r in routes_of(arch, a.route):
             if f == 'access':
@@ -300,7 +293,7 @@ def cmd_set(a):
     ws.save_arch(arch); ws.log(f'set {f}', 'architecture.json')
     out(S.green(f'Set {f}.')); stale_note(ws)
     return 0
-SET_FIELDS = ['name', 'authorization', 'snapshot', 'reviewer', 'reviewed-at', 'inventory-evidence', 'evidence-store', 'stop', 'limits', 'owner', 'access', 'scope', 'boundary', 'actor', 'permissions', 'check', 'activities']
+SET_FIELDS = ['name', 'authorization', 'snapshot', 'reviewer', 'reviewed-at', 'inventory-evidence', 'evidence-store', 'stop', 'owner', 'access', 'scope', 'boundary', 'actor', 'permissions', 'check', 'activities']
 
 
 # ---------- routes: the concrete flows being assessed ----------
@@ -619,7 +612,6 @@ ITEMS = {  # key -> (plain label, why it matters, example value)
     'reviewer': ('Who reviewed the inventory', 'The person who checked the capability answers. The date is recorded automatically.', 'your name'),
     'inventory-evidence': ('Source of the inventory', 'Where the answers came from: an architecture document, a code review or an interview.', 'code review of the repository'),
     'stop': ('Stop conditions', 'When testing must stop at once, so a test never causes real harm.', 'real customer data appears'),
-    'limits': ('Load limits', 'Maximum requests, total duration in seconds and parallel requests, so tests never overload the system.', 'requests=200 duration=3600 concurrency=1'),
     'activities': ('Design review included', 'Every assessment includes the common design review (DESIGN); without it the plan can never close.', 'DESIGN,CONFIG,TEST'),
     'access': ('How much you can see', 'Your access as the assessor, not the actor\'s permissions. black-box: only as a user | gray-box: plus docs, configuration or test accounts | white-box: code and logs. Tasks cannot be completed while access is unknown.', 'gray-box'),
     'actor': ('Who starts the action', 'The person, service or agent that starts this flow, with the identity it starts from. What it is allowed to do goes in its own field (merestone set permissions).', 'authenticated user of customer A'),
@@ -628,7 +620,7 @@ ITEMS = {  # key -> (plain label, why it matters, example value)
 }
 GAP_ITEM = {'authorization_ref': 'authorization', 'snapshot_ref': 'snapshot', 'evidence_store': 'evidence-store',
             'inventory_review.reviewer': 'reviewer', 'inventory_review.reviewed_at': 'reviewer',
-            'inventory_review.evidence_ref': 'inventory-evidence', 'stop_conditions': 'stop', 'limits': 'limits',
+            'inventory_review.evidence_ref': 'inventory-evidence', 'stop_conditions': 'stop',
             'core_design_missing': 'activities'}
 BLOCKING = set(GAP_ITEM.values()) | {'access', 'caps-source'}
 
@@ -655,7 +647,6 @@ def setup_items(arch):
 
 def item_command(it):
     k, route = it['key'], it['route']; ex = ITEMS[k][2]; rt = f' --route {route}' if route else ''
-    if k == 'limits': return 'merestone set limits ' + ex
     if k == 'caps-source': return f'merestone caps NAME=STATE --source "{ex}"   (or: merestone setup)'
     if k == 'activities': return 'merestone set activities ' + ex + rt
     if k == 'access': return f'merestone set access gray-box{rt}   (or black-box / white-box)'
@@ -713,13 +704,6 @@ def cmd_setup(a):
             if v:
                 for r in routes: r['access'] = ACCESS_SHORT.get(v, v)
                 done += 1
-        elif k == 'limits':
-            v = ask('  Requests, seconds and parallel requests [Enter = 200 3600 1]: ').strip()
-            nums = v.replace(',', ' ').split() if v else ['200', '3600', '1']
-            if len(nums) != 3 or not all(n.isdigit() and int(n) > 0 for n in nums):
-                out(S.yellow('    Skipped: expected three positive numbers, e.g. 200 3600 1'))
-            else:
-                arch['limits'].update(requests=int(nums[0]), duration_seconds=int(nums[1]), concurrency=int(nums[2])); done += 1
         elif k == 'activities':
             v = ask('  Include the common design review (DESIGN)? [Y/n]: ').strip().lower()
             if v in ('', 'y', 'yes', 's', 'si', 'sí'):
@@ -1093,7 +1077,7 @@ Quick start
   merestone new my-eval --profile rag --guided    create a workspace (answers 16 questions)
   merestone new my-eval --profile rag --quick     quick review: common core + five suggested cases (1-2 days)
   cd my-eval
-  merestone setup                                 define permission, version, limits and access step by step
+  merestone setup                                 define permission, version and access step by step
   merestone route                                 the flows you assess: actor, permissions, path, trust boundaries
   merestone status                                what is missing and what to do next
   merestone plan                                  freeze the plan
@@ -1122,12 +1106,12 @@ def build_parser():
     q.add_argument('--name', help='system name'); q.add_argument('--id', help='assessment id (default: folder name)')
     q.add_argument('--manifest-dir', help='where approved manifests go (ideally outside the workspace)')
     q.add_argument('--inside-framework', action='store_true', help='allow creating the workspace inside the framework folder (not recommended)')
-    cmd('setup', cmd_setup, 'Answer, one by one, everything needed before freezing the plan (permission, version, limits, access...).')
+    cmd('setup', cmd_setup, 'Answer, one by one, everything needed before freezing the plan (permission, version, access...).')
     q = cmd('status', cmd_status, 'Show progress, the exit code and the next steps.'); q.add_argument('--json', action='store_true', help='raw check-plan output')
     q = cmd('check', cmd_status, 'Alias of status (exit code = check-plan exit code).'); q.add_argument('--json', action='store_true', help='raw check-plan output')
     q = cmd('caps', cmd_caps, 'Show or change capabilities (present/absent/unknown).', 'Examples:\n  merestone caps\n  merestone caps retrieval=present tool_calling=absent --source "architecture doc v2"')
     q.add_argument('assign', nargs='*', help='NAME=STATE pairs'); q.add_argument('--source', help='where you verified it (required for present/absent)'); q.add_argument('--route', help='only this route')
-    q = cmd('set', cmd_set, 'Set scope and readiness fields without editing JSON.', 'Fields: ' + ', '.join(SET_FIELDS) + '\nExamples:\n  merestone set authorization "SEC-482 signed scope"\n  merestone set limits requests=200 duration=3600 concurrency=1\n  merestone set access gray-box')
+    q = cmd('set', cmd_set, 'Set scope and readiness fields without editing JSON.', 'Fields: ' + ', '.join(SET_FIELDS) + '\nExamples:\n  merestone set authorization "SEC-482 signed scope"\n  merestone set access gray-box')
     q.add_argument('field', choices=SET_FIELDS, metavar='FIELD', help='one of: ' + ', '.join(SET_FIELDS)); q.add_argument('value', nargs='*'); q.add_argument('--route', help='only this route')
     q = cmd('route', cmd_route, 'List, add, edit or remove routes: the concrete flows you assess (who starts the action, the path it follows and its result).',
             'A route is one flow. Add another when the actor, its permissions, the path or the effect changes.\n'

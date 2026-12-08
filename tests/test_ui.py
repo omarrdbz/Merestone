@@ -149,11 +149,12 @@ class UiServerTests(unittest.TestCase):
         self.start(ws)
         _, st = self.api('state')
         keys = {i['key'] for i in st['setup_items']}
-        self.assertTrue({'authorization', 'snapshot', 'limits', 'access'} <= keys)
+        self.assertTrue({'authorization', 'snapshot', 'access'} <= keys)
         code, err = self.api('plan', {})                                  # same guard as "merestone plan"
         self.assertEqual(code, 400); self.assertIn('Plan not frozen yet', err['error'])
         self.assertEqual(self.api('set', {'field': 'authorization', 'value': 'SEC-1'})[0], 200)
-        self.assertEqual(self.api('set', {'field': 'limits', 'value': ['requests=10', 'duration=60', 'concurrency=1']})[0], 200)
+        self.assertNotIn('limits', keys)
+        self.assertEqual(self.api('set', {'field': 'limits', 'value': ['requests=10']})[0], 400)
         self.assertEqual(self.api('set', {'field': 'stop', 'value': 'real data'})[0], 200)
         self.assertEqual(self.api('set', {'field': 'boundary', 'value': 'app -> index -> model', 'route': 'ROUTE-1'})[0], 200)
         code, err = self.api('set', {'field': 'access', 'value': 'everything'})
@@ -164,7 +165,7 @@ class UiServerTests(unittest.TestCase):
         self.assertEqual(self.api('stop-remove', {'index': 0})[0], 200)
         self.assertEqual(self.api('protocol', {'case': 'AI-006', 'variants': 'original,benign', 'min': 1, 'design': 'deterministic', 'rule': 'r', 'why': 'w'})[0], 200)
         a = ms.Workspace(ws).arch(); r = a['routes'][0]
-        self.assertEqual((a['authorization_ref'], a['limits']['requests'], a['stop_conditions'], r['boundary']), ('SEC-1', 10, [], 'app -> index -> model'))
+        self.assertEqual((a['authorization_ref'], a['stop_conditions'], r['boundary']), ('SEC-1', [], 'app -> index -> model'))
         self.assertEqual((r['capabilities']['retrieval'], r['capability_evidence']['retrieval']), ('present', 'doc v2'))
         self.assertEqual(r['test_protocols'][0]['case_id'], 'AI-006')
         self.assertEqual(self.api('plan', {'anyway': True})[0], 200)
