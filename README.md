@@ -2,6 +2,8 @@
 
 *Know where every boundary lies.*
 
+**English** · [Español](README.es.md)
+
 A *merestone* was the stone that marked where one piece of land ended and the next began. Merestone applies that idea to AI systems: the risk lives in the routes and the trust boundaries they cross, not in the model alone.
 
 Modular assessment by architecture, asset, identity and boundary. It includes the method, technical fieldcards, examples, scenarios, planning and evidence validation. The entry point is the **[operational playbook](playbook/start.md)**.

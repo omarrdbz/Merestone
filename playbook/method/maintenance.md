@@ -4,6 +4,8 @@
 
 The editable catalogs are `catalog/{cases,controls,techniques,examples,scenarios,mappings}/index.json`, plus `catalog/capabilities.json` and the reference snapshot in `catalog/sources/`. The fieldcards, the catalog and technique indexes, the scenarios and the walkthroughs are generated with `python fieldguide.py render`. Do not hand-edit a generated view.
 
+Spanish translations of catalog prose live in `catalog/i18n/es.json`, keyed by the exact English string and kept outside the catalog hash; `render` also writes the Spanish views to `playbook/es/` (`--lang en|es` for one language). When you add or change catalog text, add its translation: the test suite requires full coverage and rejects orphaned entries. The hand-written Spanish guides (`playbook/es/start.md`, `method/`, `modules/`, `architecture/`, `templates/es/`, `README.es.md`) must be updated with their English counterparts. English is normative.
+
 Text files use LF line endings, the same that `render` writes. `MANIFEST.sha256` records the bytes of every tracked file; regenerate it after any change with `python scripts/update_manifest.py` (`--check` reports drift; the test suite fails when it is stale).
 
 Retired IDs are not reused. AI-060 was reserved during the construction of 0.3 and retired to avoid duplicating AI-038; the catalog states this in its opening note.

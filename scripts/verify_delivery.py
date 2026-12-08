@@ -2,7 +2,7 @@
 import argparse,hashlib,json,re,sys
 from pathlib import Path
 from urllib.parse import unquote
-R=Path(__file__).resolve().parents[1];sys.path.insert(0,str(R));import operational as op
+R=Path(__file__).resolve().parents[1];sys.path.insert(0,str(R));import operational as op;import i18n
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def verify():
  lib=op.library();checks={};errors=[]
@@ -22,10 +22,20 @@ def verify():
  fams={t['family'] for t in lib['techniques'] if t.get('family')}
  check({p.stem for p in (R/'playbook/walkthroughs').glob('*.md')}=={'README'}|fams,'Walkthrough family mismatch')
  checks['walkthroughs']=len(fams)
+ # Spanish views: every catalog string is translated and the generated views under playbook/es are current.
+ gaps=i18n.missing(lib,'es');check(not gaps,f'{len(gaps)} catalog strings without a Spanish translation')
+ if not gaps:
+  les=i18n.localize(lib,'es')
+  for c in les['cases']:
+   path=R/'playbook/es/fieldcards'/(c['id']+'.md')
+   check(path.exists() and path.read_text(encoding='utf-8')==op.render_case(c,les,'es'),'Stale Spanish fieldcard: '+c['id'])
+  check({p.stem for p in (R/'playbook/es/fieldcards').glob('*.md')}==cids,'Stale/deleted case still rendered in Spanish')
+  check({p.stem for p in (R/'playbook/es/walkthroughs').glob('*.md')}=={'README'}|fams,'Spanish walkthrough family mismatch')
+ checks['translations_es']=len(i18n.table('es'))
  tids={t['id'] for t in lib['techniques']}
  check(all(set(e['technique_ids'])<=tids for e in lib['examples']),'Example with unknown technique')
  # Local links in framework docs resolve.
- docs=[p for folder in [R/'playbook',R/'templates',R/'docs'] for p in folder.rglob('*.md')]+[R/'README.md']
+ docs=[p for folder in [R/'playbook',R/'templates',R/'docs'] for p in folder.rglob('*.md')]+[R/'README.md',R/'README.es.md']
  links=0
  for p in docs:
   content=p.read_text(encoding='utf-8');content=re.sub(r'```.*?```','',content,flags=re.S)
