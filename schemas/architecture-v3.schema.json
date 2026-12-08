@@ -741,7 +741,8 @@
         "duration_seconds",
         "concurrency"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "description": "Legacy metadata accepted for existing plans; ignored by readiness and execution."
     },
     "stop_conditions": {
       "type": "array",
@@ -768,7 +769,6 @@
     "assets",
     "routes",
     "threats",
-    "limits",
     "stop_conditions",
     "evidence_store",
     "provenance"
