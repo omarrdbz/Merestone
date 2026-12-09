@@ -1,6 +1,6 @@
 # ADR 0001: Which interface is primary
 
-Status: **Proposed** (2026-12-08). Decision owner: project owner.
+Status: **Accepted** (2026-12-08). Decision owner: project owner. Decision: **option 1, the guided CLI is the primary interface.**
 
 ## Context
 
@@ -33,9 +33,18 @@ Merestone is maintained by one person. The UI is the most expensive part to chan
 
 Consequences: users who never open a terminal get new features later; the project accepts that. If adoption data later shows most users are in the UI, revisit with option 2.
 
-## What this ADR does not do
+## Decision
 
-It does not change any code or documentation beyond this file. Applying the recommendation (README and start.md wording, the UI notice for CLI-only features) is a follow-up once the owner accepts it.
+The project owner accepted option 1 on 2026-12-08: the guided CLI (`merestone`) is the primary interface. `merestone ui` is the visual companion and `fieldguide.py` is the engine for maintenance and automation.
+
+## Applying the decision
+
+- README (English and Spanish): the engine section is presented as "maintenance and automation", after the guided CLI and the visual interface.
+- `playbook/start.md` and `playbook/es/start.md`: the walkthrough keeps the engine commands, because they show each step of the method, but now opens by stating that `merestone` is the primary way to run an assessment and that these commands are for automation and independent reproduction.
+- The UI shows a notice when a workspace uses a feature it does not edit: a quick-review depth set with `merestone quick`, and scanner leads imported with `merestone import-scan`. It names the terminal command instead of hiding the feature.
+- New features follow the rule above: done when the CLI command and its tests exist; UI support is a separate, optional change.
+
+The UI's Spanish mode (added after this decision) follows the same rule: it translates the interface, while messages printed by the CLI commands it calls stay in English until the CLI itself is translated.
 
 ## Related maintenance in the same change
 

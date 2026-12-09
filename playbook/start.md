@@ -34,7 +34,7 @@ It is not assumed that RAG includes tools, that an agent uses SQL or that MCP ha
 
 ## 2. Generate and review the plan
 
-From the framework folder, with Python 3.10 or later (the guided CLI `merestone.py` performs these steps with less typing; see the [README](../README.md)):
+The guided CLI (`merestone`) is the primary way to run these steps; see the [README](../README.md). This walkthrough uses the engine commands (`fieldguide.py`) underneath it, because they show each step of the method; use them for automation and to reproduce results independently. From the framework folder, with Python 3.10 or later:
 
 ```console
 python fieldguide.py init --profile rag --out runs/architecture.json

@@ -23,6 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
 
+import i18n
 import operational as op
 import report_html as rh
 
@@ -31,6 +32,25 @@ APP_FILE = HERE / 'ui' / 'app.html'
 MAX_BODY = 64 * 1024 * 1024          # JSON body, evidence included as base64
 REPORT_NAME = re.compile(r'^report-[A-Za-z0-9._-]+\.(html|md)$')
 ANSI = re.compile(r'\x1b\[[0-9;]*m')
+I18N_DIR = HERE / 'ui' / 'i18n'
+_STRINGS = {}
+
+
+def ui_table(lang):
+    """Interface translations for a language (ui/i18n/<lang>.json), English string -> translation."""
+    if lang == 'en': return {}
+    if lang not in _STRINGS:
+        p = I18N_DIR / f'{i18n.check_lang(lang)}.json'
+        _STRINGS[lang] = json.loads(p.read_text(encoding='utf-8'))['strings'] if p.is_file() else {}
+    return _STRINGS[lang]
+
+
+def tx(text, lang):
+    """Translate a fixed server string: interface table, then report and catalog tables; English otherwise."""
+    if lang == 'en' or not text: return text
+    for t in (ui_table(lang), i18n.UI.get(lang, {}), i18n.table(lang)):
+        if text in t: return t[text]
+    return text
 
 # Plain-language description and group of every catalog capability.
 CAP_INFO = {
@@ -105,8 +125,39 @@ ACTIVITY_INFO = {
 
 
 class ApiError(Exception):
-    def __init__(self, status, msg, hint=''):
-        super().__init__(msg); self.status, self.hint = status, hint
+    """An error shown on the page. msg and hint are English templates; fields fill their {name} placeholders
+    after translation, so the same message reads in the page's language."""
+    def __init__(self, status, msg, hint='', **fields):
+        super().__init__(msg.format(**fields)); self.status, self.msg, self.hint_t, self.fields = status, msg, hint, fields
+        self.hint = hint.format(**fields)
+
+    def text(self, lang):
+        return tx(self.msg, lang).format(**self.fields), tx(self.hint_t, lang).format(**self.fields)
+
+
+# Messages sent without an ApiError: protocol and session errors, and the server's own confirmations.
+HANDLER_MESSAGES = ('Wrong host.', 'Wrong host', 'Open Merestone through the 127.0.0.1 address printed in the terminal.',
+                    'This link has expired', 'Use the link printed by "merestone ui" in your terminal.',
+                    'Open the link from your terminal',
+                    'For your safety this local page only opens through the link printed by "merestone ui" (it carries a one-time session key).',
+                    'Session key missing.', 'Open the link printed in the terminal.', 'Not found.',
+                    'Request refused: it did not come from this Merestone page.', 'Upload too large (limit {mb} MB per request).',
+                    'JSON expected.', 'Malformed JSON.', 'Cross-origin requests are not allowed.', 'Unexpected error: {kind}: {detail}',
+                    'Opened {path}', 'Removed stop condition: {text}')
+
+
+def translatable_strings():
+    """Every fixed English string the server can send to the page (checked by scripts/ui_strings.py)."""
+    import merestone as ms
+    out = [g for g, _ in CAP_INFO.values()] + [d for _, d in CAP_INFO.values()] + ['Other']
+    out += list(KIND_INFO.values()) + [x for pair in TRUST_INFO.values() for x in pair] + list(ACTIVITY_INFO.values())
+    out += [q for q, _ in ms.GUIDE] + [x for v in ms.ITEMS.values() for x in v]
+    out += list(rh.GAP_LABEL.values()) + [x for v in rh.STATE_META.values() for x in v] + [x for v in rh.CODE_META.values() for x in v]
+    src = Path(__file__).read_text(encoding='utf-8')
+    for m in re.finditer(r"ApiError\(\d+, '((?:[^'\\]|\\.)*)'(?:, '((?:[^'\\]|\\.)*)')?", src):
+        out += [x for x in m.groups() if x]
+    out += list(HANDLER_MESSAGES)
+    return list(dict.fromkeys(out))
 
 
 class App:
@@ -120,7 +171,25 @@ class App:
         self.lock = threading.RLock()
         self.port = 0
         self._lib = None
-        self._static = None
+        self._static = {}
+        self.default_lang = 'en'
+        self._local = threading.local()          # the language of the request this thread serves
+
+    @property
+    def lang(self):
+        return getattr(self._local, 'lang', self.default_lang)
+
+    @lang.setter
+    def lang(self, value):
+        self._local.lang = value if value in i18n.LANGS else self.default_lang
+
+    def t(self, text):
+        return tx(text, self.lang)
+
+    def i18n_json(self):
+        """Interface translations embedded in the page, as JSON safe inside a <script> element."""
+        data = {'default': self.default_lang} | {lang: ui_table(lang) for lang in i18n.LANGS if lang != 'en'}
+        return json.dumps(data, ensure_ascii=False).replace('<', '\\u003c')
 
     # ---------- helpers ----------
     @property
@@ -153,15 +222,18 @@ class App:
 
     # ---------- read model ----------
     def static(self):
-        if self._static is None:
-            lib = self.lib
+        lang = self.lang
+        if lang not in self._static:
+            lib = i18n.localize(self.lib, lang) if lang != 'en' else self.lib
+            t = lambda x: tx(x, lang)
             per_cap = {k: [] for k in lib['capabilities']}
             for c in lib['cases']:
                 for clause in c['applies_if']:
                     for k in clause:
                         if c['id'] not in per_cap[k]: per_cap[k].append(c['id'])
-            caps = [{'key': k, 'group': CAP_INFO.get(k, ('Other', ''))[0], 'label': CAP_INFO.get(k, ('', k.replace('_', ' ')))[1],
+            caps = [{'key': k, 'group': t(CAP_INFO.get(k, ('Other', ''))[0]), 'label': t(CAP_INFO[k][1]) if k in CAP_INFO else k.replace('_', ' '),
                      'cases': per_cap[k]} for k in lib['capabilities']]
+            groups = [t(g) for g in dict.fromkeys(g for g, _ in CAP_INFO.values())]
             cases = {c['id']: {'id': c['id'], 'title': c['title'], 'module': c['module'], 'activity': c['activity'], 'applies_if': c['applies_if'],
                                'variants': c.get('variants', []), 'example_ids': c.get('example_ids', []), 'technique_ids': c.get('technique_ids', []),
                                'control_ids': c.get('control_ids', []), 'objective': c.get('objective', ''), 'control_pass': c.get('success_criteria', {}).get('control_pass', '')}
@@ -169,17 +241,18 @@ class App:
             for s in lib['scenarios']:
                 cases[s['id']] = {'id': s['id'], 'title': s['title'], 'module': 'SCENARIOS', 'activity': 'REDTEAM', 'applies_if': s.get('applies_if', []),
                                   'variants': s.get('variants', []), 'example_ids': [], 'technique_ids': [], 'control_ids': [], 'objective': s.get('objective', ''), 'control_pass': s.get('success_criteria', '')}
-            self._static = {
-                'framework_version': op.VERSION, 'capabilities': caps, 'cases': cases,
-                'guide': [{'q': q, 'caps': ks} for q, ks in self.ms.GUIDE],
-                'items': {k: {'label': v[0], 'why': v[1], 'example': v[2]} for k, v in self.ms.ITEMS.items()},
-                'gap_label': rh.GAP_LABEL, 'state_meta': rh.STATE_META, 'code_meta': {str(k): v for k, v in rh.CODE_META.items()},
-                'kinds': KIND_INFO, 'tech_kinds': list(self.ms.TECH_KINDS), 'evidence_kinds': list(self.ms.EVIDENCE_KINDS),
-                'activities': ACTIVITY_INFO, 'access': list(self.ms.ACCESS[:3]),
-                'trust_changes': [{'key': k, 'label': TRUST_INFO[k][0], 'hint': TRUST_INFO[k][1]} for k in self.ms.TRUST_CHANGES], 'designs': list(self.ms.DESIGNS), 'profiles': list(self.ms.PROFILES),
+            self._static[lang] = {
+                'lang': lang, 'framework_version': op.VERSION, 'capabilities': caps, 'cap_groups': groups, 'cases': cases,
+                'guide': [{'q': t(q), 'caps': ks} for q, ks in self.ms.GUIDE],
+                'items': {k: {'label': t(v[0]), 'why': t(v[1]), 'example': t(v[2])} for k, v in self.ms.ITEMS.items()},
+                'gap_label': {k: t(v) for k, v in rh.GAP_LABEL.items()}, 'state_meta': {k: [t(x) for x in v] for k, v in rh.STATE_META.items()},
+                'code_meta': {str(k): [t(x) for x in v] for k, v in rh.CODE_META.items()},
+                'kinds': {k: t(v) for k, v in KIND_INFO.items()}, 'tech_kinds': list(self.ms.TECH_KINDS), 'evidence_kinds': list(self.ms.EVIDENCE_KINDS),
+                'activities': {k: t(v) for k, v in ACTIVITY_INFO.items()}, 'access': list(self.ms.ACCESS[:3]),
+                'trust_changes': [{'key': k, 'label': t(TRUST_INFO[k][0]), 'hint': t(TRUST_INFO[k][1])} for k in self.ms.TRUST_CHANGES], 'designs': list(self.ms.DESIGNS), 'profiles': list(self.ms.PROFILES),
                 'mojo': {str(c): rh.mojo_svg(c, 5) for c in (0, 1, 2)}, 'mark': rh.MARK, 'user': getpass.getuser(),
             }
-        return self._static
+        return self._static[lang]
 
     # ---------- plan preview (the engine's own selection, nothing re-implemented) ----------
     def route_summary(self, arch, route_id):
@@ -205,7 +278,7 @@ class App:
             if s['applicability'] == 'UNKNOWN':
                 return {'unknown': sorted({k for cl in rule if all(caps.get(x, 'unknown') != 'absent' for x in cl) for k in cl if caps.get(k, 'unknown') == 'unknown'})}
             return {'absent': sorted({k for cl in rule for k in cl if caps.get(k, 'unknown') == 'absent'})}
-        ex = lambda s: {'alias': self.ms.alias(s), 'case_id': s['case_id'], 'title': s['title'], 'activity': s['activity'], 'module': s['module'],
+        ex = lambda s: {'alias': self.ms.alias(s), 'case_id': s['case_id'], 'title': tx(s['title'], self.lang), 'activity': s['activity'], 'module': s['module'],
                         'applicability': s['applicability'], 'why': why(s)}
         picks = []
         for act in op.ACTIVITIES:                         # one applicable example per activity, preferring capability-driven ones
@@ -238,7 +311,7 @@ class App:
         with self.lock:
             arch = self.ws().arch()
             route = next((r for r in arch['routes'] if r['id'] == route_id), None)
-            if not route: raise ApiError(404, f'Unknown route {route_id}.')
+            if not route: raise ApiError(404, 'Unknown route {route}.', route=route_id)
             acts = [a.strip().upper() for a in activities.split(',') if a.strip()]
             if not acts or set(acts) - set(op.ACTIVITIES): raise ApiError(400, 'Choose activities among DESIGN, CONFIG, TEST and REDTEAM.')
             route['activity_types'] = list(dict.fromkeys(acts))
@@ -263,7 +336,7 @@ class App:
             res = {'workspace': {'root': str(ws.root), 'name': ws.root.name, 'series': ws.cfg.get('series'), 'profile': ws.cfg.get('profile'),
                                  'history': ws.cfg.get('history', [])[-80:], 'has_plan': ws.has_plan(), 'evidence_dir': ws.cfg['evidence_dir']},
                    'arch': arch, 'readiness': op.ready(arch), 'setup_items': items, 'preview': preview, 'rev': self.rev(),
-                   'reports': self.reports(ws)}
+                   'reports': self.reports(ws), 'scans': self.scans(ws)}
             if ws.has_plan():
                 plan = ws.plan()
                 try:
@@ -281,7 +354,7 @@ class App:
                     tasks.append({k: t[k] for k in ('task_id', 'case_id', 'title', 'module', 'activity', 'route_id', 'boundary', 'actor', 'applicability',
                                                      'scope', 'access', 'test_protocol', 'execution', 'result', 'rationale', 'observations', 'reviewer',
                                                      'evidence_ids', 'trials', 'cleanup_confirmed', 'exclusion', 'control_ids', 'technique_ids', 'example_ids')}
-                                 | {'alias': ms.alias(t), 'bucket': rh.bucket(t), 'state': ms.task_state(t), 'staged': staged.get(t['task_id'])})
+                                 | {'title': tx(t['title'], self.lang), 'alias': ms.alias(t), 'bucket': rh.bucket(t), 'state': ms.task_state(t), 'staged': staged.get(t['task_id'])})
                 frozen = plan['architecture']
                 res['plan'] = {'plan_id': plan['plan_id'], 'created_at': plan['created_at'], 'series': ws.cfg.get('series'),
                                'record': ws.cfg.get('plan'), 'stale': op.digest(arch) != plan['architecture_sha256'],
@@ -297,6 +370,11 @@ class App:
                     res['revision'] = None
             return res
 
+    def scans(self, ws):
+        """Scanner imports made with merestone import-scan (the UI shows them; it does not import)."""
+        d = ws.root / 'staging' / 'scans'
+        return sorted(p.name for p in d.iterdir() if p.is_dir()) if d.is_dir() else []
+
     def reports(self, ws):
         d = ws.root / 'reports'
         if not d.is_dir(): return []
@@ -305,8 +383,8 @@ class App:
 
     def fieldcard(self, case_id):
         c = next((c for c in self.lib['cases'] if c['id'] == case_id), None)
-        if not c: raise ApiError(404, f'Unknown case {case_id}.')
-        return {'html': rh.md(op.render_case(c, self.lib))}
+        if not c: raise ApiError(404, 'Unknown case {case}.', case=case_id)
+        return {'html': rh.md(op.render_case(c, self.lib, self.lang))}
 
     # ---------- write model (every write goes through a CLI command) ----------
     def act(self, action, b):
@@ -321,8 +399,8 @@ class App:
             self.root = target.resolve(); return out
         if action == 'open':
             folder = s('folder'); target = (Path(folder) if Path(folder).is_absolute() else self.start_dir / folder).resolve()
-            if not (target / ms.WS_FILE).is_file(): raise ApiError(400, f'"{folder}" is not a Merestone workspace.', 'Pick a folder that contains merestone.json.')
-            self.root = target; return {'ok': True, 'output': f'Opened {target}'}
+            if not (target / ms.WS_FILE).is_file(): raise ApiError(400, '"{folder}" is not a Merestone workspace.', 'Pick a folder that contains merestone.json.', folder=folder)
+            self.root = target; return {'ok': True, 'output': self.t('Opened {path}').format(path=target)}
         self.ws()
         if action == 'caps':
             assign = [f'{k}={v}' for k, v in (b.get('assign') or {}).items()]
@@ -338,7 +416,7 @@ class App:
                 ws = self.ws(); arch = ws.arch(); i = int(b.get('index', -1))
                 if not 0 <= i < len(arch['stop_conditions']): raise ApiError(400, 'No such stop condition.')
                 removed = arch['stop_conditions'].pop(i); ws.save_arch(arch); ws.log('ui: remove stop condition', 'architecture.json')
-            return {'ok': True, 'output': f'Removed stop condition: {removed}'}
+            return {'ok': True, 'output': self.t('Removed stop condition: {text}').format(text=removed)}
         if action == 'route':
             what = s('op')
             if what not in ('add', 'edit', 'remove'): raise ApiError(400, 'Unknown route action.')
@@ -363,10 +441,10 @@ class App:
             ws = self.ws(); before = {r['name'] for r in self.reports(ws)}
             fmt = s('format', 'html'); layout = s('layout', 'board')
             if fmt not in ('md', 'html', 'both') or layout not in ('board', 'document'): raise ApiError(400, 'Unknown report format or layout.')
-            out = self.run(ms.cmd_report, format=fmt, layout=layout, open=False, findings=[], retest_bundle=None)
+            out = self.run(ms.cmd_report, format=fmt, layout=layout, open=False, findings=[], retest_bundle=None, lang=self.lang)
             out['files'] = [r['name'] for r in self.reports(ws) if r['name'] not in before]
             return out
-        raise ApiError(404, f'Unknown action {action}.')
+        raise ApiError(404, 'Unknown action {action}.', action=action)
 
     def record(self, action, b):
         ms = self.ms
@@ -377,11 +455,10 @@ class App:
             for item in b.get('evidence') or []:
                 kind = str(item.get('kind', '')).strip()
                 try: data = base64.b64decode(item.get('data', ''), validate=True)
-                except (ValueError, TypeError): raise ApiError(400, f'Evidence "{kind}" could not be decoded.')
+                except (ValueError, TypeError): raise ApiError(400, 'Evidence "{kind}" could not be decoded.', kind=kind)
                 digest = hashlib.sha256(data).hexdigest()
                 if digest != str(item.get('sha256', '')).lower():
-                    raise ApiError(400, f'Evidence "{kind}" arrived with a different hash than the one computed in your browser.',
-                                   'Nothing was stored. Drop the file again.')
+                    raise ApiError(400, 'Evidence "{kind}" arrived with a different hash than the one computed in your browser.', 'Nothing was stored. Drop the file again.', kind=kind)
                 name = ms.safe(Path(str(item.get('name') or 'file')).name) or 'file'
                 dest = tmp / kind / name; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(data)
                 specs.append(f'{kind}={dest}')
@@ -447,8 +524,16 @@ class Handler(BaseHTTPRequestHandler):
         o = self.headers.get('Origin')
         return o in (f'http://127.0.0.1:{self.app.port}', f'http://localhost:{self.app.port}')
 
+    def err(self, status, msg, hint='', **fields):
+        """A JSON error in the page's language."""
+        lang = self.app.lang
+        body = {'error': tx(msg, lang).format(**fields)}
+        if hint: body['hint'] = tx(hint, lang).format(**fields)
+        return self.json(status, body)
+
     def page(self, status, title, text):
-        html = (f'<!doctype html><meta charset="utf-8"><title>{rh.E(title)}</title><body style="font:16px system-ui;margin:40px;max-width:60ch;'
+        title, text, lang = tx(title, self.app.default_lang), tx(text, self.app.default_lang), self.app.default_lang
+        html = (f'<!doctype html><html lang="{lang}"><meta charset="utf-8"><title>{rh.E(title)}</title><body style="font:16px system-ui;margin:40px;max-width:60ch;'
                 f'background:#EEF1EE;color:#18221F"><h1 style="font-size:22px">{rh.E(title)}</h1><p>{rh.E(text)}</p></body>')
         self.send(status, html, 'text/html; charset=utf-8', {'Content-Security-Policy': csp('x')})
 
@@ -456,8 +541,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_HEAD(self): self.do_GET()
 
     def do_GET(self):
+        self.app.lang = self.headers.get('X-Merestone-Lang', '')
         if not self.host_ok():
-            if self.path.startswith('/api/'): return self.json(421, {'error': 'Wrong host.'})
+            if self.path.startswith('/api/'): return self.err(421, 'Wrong host.')
             return self.page(421, 'Wrong host', 'Open Merestone through the 127.0.0.1 address printed in the terminal.')
         url = urlsplit(self.path); q = parse_qs(url.query)
         if url.path == '/':
@@ -471,33 +557,34 @@ class Handler(BaseHTTPRequestHandler):
             if not self.session_ok():
                 return self.page(403, 'Open the link from your terminal', 'For your safety this local page only opens through the link printed by "merestone ui" (it carries a one-time session key).')
             nonce = secrets.token_urlsafe(16)
-            body = APP_FILE.read_text(encoding='utf-8').replace('__NONCE__', nonce)
+            body = APP_FILE.read_text(encoding='utf-8').replace('__NONCE__', nonce).replace('__UI_I18N__', self.app.i18n_json())
             return self.send(200, body, 'text/html; charset=utf-8', {'Content-Security-Policy': csp(nonce)})
         if url.path == '/favicon.ico': return self.send(204, b'', 'image/x-icon')
-        if not self.session_ok(): return self.json(403, {'error': 'Session key missing.', 'hint': 'Open the link printed in the terminal.'})
+        if not self.session_ok(): return self.err(403, 'Session key missing.', 'Open the link printed in the terminal.')
         if url.path.startswith('/reports/'):
             return self.report_file(url.path[len('/reports/'):], 'download' in q)
         if not url.path.startswith('/api/') or self.headers.get('X-Merestone') != '1':
-            return self.json(404, {'error': 'Not found.'})
+            return self.err(404, 'Not found.')
         try:
             if url.path == '/api/static': return self.json(200, self.app.static())
             if url.path == '/api/state': return self.json(200, self.app.state())
             if url.path == '/api/rev': return self.json(200, {'rev': self.app.rev()})
             if url.path == '/api/fieldcard': return self.json(200, self.app.fieldcard((q.get('case') or [''])[0]))
             if url.path == '/api/preview': return self.json(200, self.app.preview((q.get('route') or [''])[0], (q.get('activities') or [''])[0]))
-            return self.json(404, {'error': 'Not found.'})
+            return self.err(404, 'Not found.')
         except Exception as e:  # noqa: BLE001 - report every failure to the page
             return self.fail(e)
 
     def do_POST(self):
-        if not self.host_ok(): return self.json(421, {'error': 'Wrong host.'})
+        self.app.lang = self.headers.get('X-Merestone-Lang', '')
+        if not self.host_ok(): return self.err(421, 'Wrong host.')
         if not (self.session_ok() and self.origin_ok() and self.headers.get('X-Merestone') == '1'):
-            return self.json(403, {'error': 'Request refused: it did not come from this Merestone page.'})
+            return self.err(403, 'Request refused: it did not come from this Merestone page.')
         url = urlsplit(self.path)
-        if not url.path.startswith('/api/'): return self.json(404, {'error': 'Not found.'})
+        if not url.path.startswith('/api/'): return self.err(404, 'Not found.')
         n = int(self.headers.get('Content-Length') or 0)
-        if n > MAX_BODY: return self.json(413, {'error': f'Upload too large (limit {MAX_BODY // (1024 * 1024)} MB per request).'})
-        if not (self.headers.get('Content-Type') or '').startswith('application/json'): return self.json(415, {'error': 'JSON expected.'})
+        if n > MAX_BODY: return self.err(413, 'Upload too large (limit {mb} MB per request).', mb=MAX_BODY // (1024 * 1024))
+        if not (self.headers.get('Content-Type') or '').startswith('application/json'): return self.err(415, 'JSON expected.')
         try:
             body = json.loads(self.rfile.read(n) or b'{}')
             if not isinstance(body, dict): raise ApiError(400, 'JSON object expected.')
@@ -505,23 +592,25 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             return self.fail(e)
 
-    def do_OPTIONS(self): self.json(403, {'error': 'Cross-origin requests are not allowed.'})
+    def do_OPTIONS(self): self.err(403, 'Cross-origin requests are not allowed.')
     do_PUT = do_DELETE = do_PATCH = do_OPTIONS
 
     def fail(self, e):
         ms = self.app.ms
-        if isinstance(e, ApiError): return self.json(e.status, {'error': str(e), 'hint': e.hint})
+        if isinstance(e, ApiError):
+            msg, hint = e.text(self.app.lang); return self.json(e.status, {'error': msg, 'hint': hint})
+        # CLI and engine messages are English until the CLI is translated (ADR 0001)
         if isinstance(e, ms.UserError): return self.json(400, {'error': str(e), 'hint': e.hint})
-        if isinstance(e, json.JSONDecodeError): return self.json(400, {'error': 'Malformed JSON.'})
+        if isinstance(e, json.JSONDecodeError): return self.err(400, 'Malformed JSON.')
         if isinstance(e, (ValueError, KeyError, TypeError, OSError)):
             msg = str(e); hint = next((h for pat, h in ms.ENGINE_HINTS if re.search(pat, msg)), '')
             return self.json(400, {'error': msg, 'hint': hint})
-        return self.json(500, {'error': f'Unexpected error: {type(e).__name__}: {e}'})
+        return self.err(500, 'Unexpected error: {kind}: {detail}', kind=type(e).__name__, detail=e)
 
     def report_file(self, name, download):
-        if not REPORT_NAME.match(name) or not self.app.root: return self.json(404, {'error': 'Not found.'})
+        if not REPORT_NAME.match(name) or not self.app.root: return self.err(404, 'Not found.')
         base = (self.app.root / 'reports').resolve(); p = (base / name).resolve()
-        if p.parent != base or not p.is_file(): return self.json(404, {'error': 'Not found.'})
+        if p.parent != base or not p.is_file(): return self.err(404, 'Not found.')
         data = p.read_bytes()
         headers = {'Content-Security-Policy': csp(report=True)}
         if download: headers['Content-Disposition'] = f'attachment; filename="{name}"'
@@ -529,8 +618,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.send(200, data, ctype, headers)
 
 
-def make_server(ms, root=None, port=0, start_dir=None):
+def make_server(ms, root=None, port=0, start_dir=None, lang='en'):
     app = App(ms, root, start_dir)
+    app.default_lang = i18n.check_lang(lang)
     handler = type('BoundHandler', (Handler,), {'app': app})
     srv = ThreadingHTTPServer(('127.0.0.1', port), handler)
     srv.daemon_threads = True
@@ -538,9 +628,9 @@ def make_server(ms, root=None, port=0, start_dir=None):
     return srv, app
 
 
-def serve(ms, root=None, port=0, open_browser=True, start_dir=None):
+def serve(ms, root=None, port=0, open_browser=True, start_dir=None, lang='en'):
     ms.S.on = False
-    srv, app = make_server(ms, root, port, start_dir)
+    srv, app = make_server(ms, root, port, start_dir, lang)
     url = f'http://127.0.0.1:{app.port}/?key={app.token}'
     print('Merestone UI running on this computer only (nothing is sent to the network).')
     print(f'  Workspace: {app.root or "(none yet: create or open one in the page)"}')

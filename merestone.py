@@ -1069,7 +1069,7 @@ def cmd_ui(a):
         if a.workspace: raise
         root = None
     import ui_server
-    return ui_server.serve(sys.modules[__name__], root, port=a.port, open_browser=not a.no_browser)
+    return ui_server.serve(sys.modules[__name__], root, port=a.port, open_browser=not a.no_browser, lang=getattr(a, 'lang', 'en'))
 
 
 # ---------- utilities ----------
@@ -1227,8 +1227,9 @@ def build_parser():
     q.add_argument('--retest-bundle', metavar='BUNDLE.json', help='retest plans needed to verify closed findings (JSON list of plan, manifest, evidence_root)')
     q = cmd('ui', cmd_ui, 'Open the local web interface: architecture editor, plan board, trial recording with drag-and-drop evidence, reports.',
             'Runs on 127.0.0.1 only and sends nothing to the network. Every change goes through the same rules as the commands.\n'
-            'Examples:\n  merestone ui\n  merestone ui --port 8765 --no-browser\n  merestone -w my-eval ui')
+            'Examples:\n  merestone ui\n  merestone ui --lang es\n  merestone ui --port 8765 --no-browser\n  merestone -w my-eval ui')
     q.add_argument('--port', type=int, default=0, help='local port (default: a free one)')
+    q.add_argument('--lang', choices=['en', 'es'], default='en', help='starting interface language: en (default) or es; the page has a selector and remembers the choice')
     q.add_argument('--no-browser', action='store_true', help='print the link instead of opening the browser')
     q = cmd('demo', cmd_demo, 'Run the local pilots: watch a FAIL become a PASS.'); q.add_argument('--out', help='output folder (must not exist)')
     cmd('doctor', cmd_doctor, 'Check Python, the catalog and the current workspace.')

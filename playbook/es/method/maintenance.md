@@ -6,6 +6,8 @@ Los catálogos editables son `catalog/{cases,controls,techniques,examples,scenar
 
 Las traducciones al español viven en `catalog/i18n/es.json`, fuera del hash del catálogo, y se generan con `python fieldguide.py render --lang es` en `playbook/es/`. Al añadir o cambiar texto del catálogo, añade su traducción: la suite de pruebas exige cobertura completa. La versión en inglés es la normativa; si difieren, manda el inglés.
 
+La interfaz web guarda sus textos en español en `ui/i18n/es.json`, con el texto exacto en inglés como clave. En `ui/app.html`, escribe el texto visible como ``L`texto ${valor}` `` (la clave sustituye cada `${...}` por `{0}`, `{1}`...), `tr('texto')`, o `N('texto')` para entradas de tablas que se traducen después con `tr`; los textos del servidor están en las tablas que enumera `ui_server.translatable_strings()`. `python3 scripts/ui_strings.py --lang es --missing` lista los textos sin traducción; la suite de pruebas exige cobertura completa, sin huérfanos y con los mismos marcadores y etiquetas en ambos idiomas.
+
 Los archivos de texto usan finales de línea LF, los mismos que escribe `render`. `MANIFEST.sha256` registra los bytes de cada archivo rastreado; regenéralo tras cualquier cambio con `python scripts/update_manifest.py` (`--check` informa la deriva; la suite de pruebas falla cuando está desactualizado).
 
 Los IDs retirados no se reutilizan. AI-060 se reservó durante la construcción de la 0.3 y se retiró para no duplicar AI-038; el catálogo lo indica en su nota inicial.

@@ -8,10 +8,16 @@ const html = fs.readFileSync(path.join(__dirname, '../ui/app.html'), 'utf8');
 const source = html.match(/<script nonce="__NONCE__">([\s\S]*?)<\/script>/)[1]
   .split('/* ================= start ================= */')[0];
 
-function client() {
+const ES = JSON.parse(fs.readFileSync(path.join(__dirname, '../ui/i18n/es.json'), 'utf8')).strings;
+
+function client(lang) {
+  // lang: the starting language the server would embed with the Spanish table (as merestone ui --lang does)
+  const embedded = lang ? JSON.stringify({default: lang, es: ES}) : null;
+  const stored = {};
   const context = vm.createContext({
-    document: {addEventListener() {}, querySelector() {return null}, querySelectorAll() {return []}},
-    localStorage: {getItem() {return null}, setItem() {}},
+    document: {addEventListener() {}, querySelector() {return null}, querySelectorAll() {return []},
+      getElementById(id) {return id === 'i18n' && embedded ? {textContent: embedded} : null}, documentElement: {}},
+    localStorage: {getItem(k) {return k in stored ? stored[k] : null}, setItem(k, v) {stored[k] = String(v)}},
     setTimeout() {}, clearTimeout() {}, window: {},
     btoa: s => Buffer.from(s, 'binary').toString('base64'),
   });
@@ -447,4 +453,55 @@ test('the fieldcard explains frozen trial deficits and distinguishes saved proto
   assert.match(page,/benign: 0\/2 completed · 2 remaining/);
   assert.match(page,/failed trial prevents PASS/);
   assert.doesNotMatch(run(`fieldcardTab({route_id:'ROUTE-1',case_id:'CORE-001'})`),/Save protocol/);
+});
+
+/* ---------- Spanish mode ---------- */
+test('Spanish mode translates the route editor and keeps the values the server receives', () => {
+  const run=client('es');
+  assert.equal(run('LANG'),'es');
+  const page=run('routeCard()');
+  assert.match(page,/Flujo que vas a evaluar/);
+  assert.match(page,/>No, solo documentar<\/button>/);
+  assert.match(page,/data-val="out_of_scope"/);                  // internal values never change
+  assert.match(page,/data-act="saveRoute"|data-act="routeAdd"/);
+  assert.doesNotMatch(page,/Flow you will assess/);
+});
+
+test('English stays the default and an untranslated key falls back to English with its values', () => {
+  const run=client();
+  assert.equal(run('LANG'),'en');
+  assert.match(run('routeCard()'),/Flow you will assess/);
+  const es=client('es');
+  assert.equal(es('L`Not a key ${3} here`'),'Not a key 3 here');
+  assert.equal(es('L`Route ${"R-1"} saved.`'),'Ruta R-1 guardada.');
+  assert.equal(es('L`${2} of ${5} applicable decided`'),'2 de 5 aplicables decididas');
+});
+
+test('Spanish validation messages are shown and nothing is sent', async () => {
+  const run=client('es');run(`rform(ST.arch.routes[0]).actor=''`);
+  await run(`A.saveRoute({dataset:{route:'ROUTE-1'}})`);
+  assert.equal(run('calls.length'),0);
+  assert.equal(run('messages[0][0]'),'Describe el actor y cada componente antes de guardar.');
+});
+
+test('switching language stores the choice, clears cached fieldcards and reloads server text', async () => {
+  const run=client('es');
+  run(`FC['AI-006']='<p>old</p>';const S0=S;api=async(a,b)=>{calls.push([a,b]);return a==='static'?S0:{};};`);
+  await run(`A.lang({dataset:{v:'en'}})`);
+  assert.equal(run('LANG'),'en');
+  assert.equal(run(`localStorage.getItem('merestone.lang')`),'"en"');
+  assert.equal(run(`'AI-006' in FC`),false);
+  assert.equal(run(`calls.some(c=>c[0]==='static')`),true);
+  assert.match(run('routeCard()'),/Flow you will assess/);
+});
+
+test('the architecture view in Spanish holds no English headings', () => {
+  const run=client('es');
+  // complements scripts/ui_strings.py (which checks the table): the rendered architecture view holds no English headings
+  run(`Object.assign(ST,{readiness:[],setup_items:[],preview:{}});Object.assign(ST.arch,{assessment_id:'A',system_name:'S',stop_conditions:[]});
+    ST.arch.routes[0].capability_evidence={};S.capabilities=[];S.guide=[];S.framework_version='x';
+    for(const k of ['snapshot','evidence-store','reviewer','inventory-evidence','stop'])S.items[k]={label:k,why:'',example:''};S.items.authorization.why='';S.items.authorization.example='';`);
+  const page=run('archView()');
+  for (const english of ['Flow you will assess','Permission and preparation','What the system can do','Start with the fieldcard','Freeze the plan'])
+    assert.doesNotMatch(page,new RegExp(english));
 });

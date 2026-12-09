@@ -18,6 +18,8 @@ The library contains 80 cases (8 common design reviews, 6 configuration reviews 
 
 ### Quick start (guided CLI)
 
+The guided CLI (`merestone`) is the primary way to run an assessment ([ADR 0001](docs/adr/0001-primary-interface.md)). `merestone ui` is its visual companion, and the engine commands at the end are for maintenance and automation.
+
 ```console
 merestone demo                                             # watch a FAIL become a PASS in a minute
 merestone new ../assessments/my-eval --profile rag --guided   # workspace + 16 plain-language questions
@@ -39,6 +41,7 @@ merestone report --format html --open                      # visual dashboard to
 
 ```console
 merestone ui                                               # opens the browser on 127.0.0.1; Ctrl+C stops it
+merestone ui --lang es                                     # same, starting in Spanish (switch any time in the sidebar)
 ```
 
 The same workflow without the terminal: an architecture editor (each route described as the flow you assess, with a guided example and boundary stones only where you mark a trust boundary; several routes; a preview of the effect on the plan calculated by the engine; readiness fields, capabilities as switches or a 16-question interview, test protocols, freezing and revisions), the plan as a filterable list with each task and its fieldcard in a pane beside it, trial and review forms where evidence files are dropped in and hashed (SHA-256) automatically, the exit code and pending list always visible in the sidebar, and report export (board or document). It runs only on this computer with the standard library, sends nothing to the network, and every change goes through the same commands and checks as the CLI, so both can be used on the same workspace at the same time. Light and dark themes. Without a workspace it offers to create or open one. Options: `--port`, `--no-browser`.
@@ -53,7 +56,9 @@ python -m pip install -e .
 
 After that, `merestone` works from any folder. If Python is installed for all users (for example `C:\Python312` on Windows) and pip reports a permission or `.deleteme` error, install it for your user instead: `python -m pip install --user -e .`. If pip then warns that its `Scripts` folder is not on `PATH`, either add that folder to `PATH` or use `python -m merestone ...`, which works from any folder. Keep assessment workspaces **outside** this folder: they hold evidence and must never be committed (`merestone new` refuses to create them here). Without installing, run `python <framework>/merestone.py ...`, or add this folder to `PATH` to use the `merestone` / `merestone.cmd` launchers. The guided CLI writes the same records and applies the same checks as the commands below. See [tools and contracts](docs/IMPLEMENTATION.md#guided-cli-merestonepy).
 
-### Engine commands
+### Maintenance and automation (engine commands)
+
+`fieldguide.py` is the engine underneath the guided CLI. Use it to validate and render the catalog, in scripts, and to reproduce a plan check or report independently of `merestone`.
 
 ```console
 python fieldguide.py validate-library

@@ -2,6 +2,8 @@
 
 Run `merestone ui` and keep its terminal open. The browser and CLI share the same workspace. If you start inside the framework folder, the welcome screen suggests a workspace under the sibling `assessments/` folder, outside the framework. You can replace that path before creating it.
 
+**Language.** The **Language** switch at the bottom of the sidebar changes the interface between English and Spanish; the browser remembers the choice. `merestone ui --lang es` starts in Spanish for a browser that has not chosen yet. Spanish mode translates the interface, fieldcards and the exported report. IDs, states (`PASS`, `APPLICABLE`), capabilities, commands and messages that come from the CLI stay in English, as in the CLI itself ([ADR 0001](adr/0001-primary-interface.md)); terminal equivalents gain `--lang es` where the command supports it.
+
 ## Describe the flow you will assess (route)
 
 A **route** is one concrete flow through the system: who starts the action, which components it passes through and what result it produces. The plan keeps separate tasks (`CASE@ROUTE`), evidence and results for each route. The **01 · Route** card in **Architecture** is titled **Flow you will assess** and has three short help panels: an illustrative example, how the route shapes the plan, and when to add another route.
